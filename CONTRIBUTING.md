@@ -16,6 +16,21 @@ modules for subjects that many fleets share.
 5. Run `tests/run.sh`, and try the change on a real host: the script
    checks that the module is well-formed, not what it does.
 
+## Conditions
+
+Write `when:` the way it is read, as every module here does:
+
+```yaml
+when: facts.os.family == "redhat"
+when: docker_repo and facts.os.family == "debian"
+when: ensure == "present" and not sudo
+```
+
+not as a template expression (`and .docker_repo (eq .facts.os.family
+"debian")`). fleetreeve's documentation has the whole of it under
+[Conditions](https://github.com/nxtw/fleetreeve/blob/main/docs/manifests.md#conditions).
+This form needs fleetreeve 0.1.4, which the modules require since v0.7.0.
+
 ## Adding a module
 
 A module here is named `fleetreeve.<subject>`, lives in a directory of
