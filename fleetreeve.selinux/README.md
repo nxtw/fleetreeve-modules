@@ -44,7 +44,7 @@ resources:
 On a host where SELinux is disabled or absent the role declares nothing,
 so it can be included for every host. The types are different: used on
 their own on such a host they fail and say so. Give them
-`when: ne .facts.selinux "disabled"` in a manifest that also covers hosts
+`when: facts.selinux != "disabled"` in a manifest that also covers hosts
 without SELinux.
 
 ## Variables

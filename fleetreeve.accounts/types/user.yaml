@@ -19,16 +19,16 @@ resources:
   # ensure: absent takes the rights away before the account.
   - file: '/etc/sudoers.d/fleetreeve-{{ .title | replace "." "_" }}'
     ensure: absent
-    when: or (ne .ensure "present") (not .sudo)
+    when: ensure != "present" or not sudo
 
   - user: "{{ .title }}"
     ensure: absent
-    when: ne .ensure "present"
+    when: ensure != "present"
 
   - exec: 'fleetreeve.accounts.user[{{ .title }}]: ensure must be present or absent'
     command: 'echo "ensure must be present or absent, not {{ .ensure }}" >&2; exit 1'
     unless: "false"
-    when: and (ne .ensure "present") (ne .ensure "absent")
+    when: ensure != "present" and ensure != "absent"
 
   # With a user id of its own, or with the one the system gives it.
   - user: "{{ .title }}"
@@ -37,14 +37,14 @@ resources:
     shell: "{{ .shell | default .accounts_shell }}"
     home: '{{ .home | default (print .accounts_home "/" .title) }}'
     groups: "{{ .groups }}"
-    when: and (eq .ensure "present") (gt .uid 0)
+    when: ensure == "present" and uid > 0
 
   - user: "{{ .title }}"
     comment: "{{ .comment }}"
     shell: "{{ .shell | default .accounts_shell }}"
     home: '{{ .home | default (print .accounts_home "/" .title) }}'
     groups: "{{ .groups }}"
-    when: and (eq .ensure "present") (not (gt .uid 0))
+    when: ensure == "present" and not uid > 0
 
   # The keys are written by a process running as the account, not by
   # root: a home directory belongs to its account, which could otherwise
@@ -52,7 +52,7 @@ resources:
   - fleetreeve.accounts.authorized_keys: "{{ .title }}"
     keys: "{{ .keys }}"
     require: "user[{{ .title }}]"
-    when: and (eq .ensure "present") .keys
+    when: ensure == "present" and keys
 
   # A broken sudoers file locks everyone out of sudo, so it is checked
   # before it lands. sudo skips files with a dot in their name, hence the
@@ -64,4 +64,4 @@ resources:
     mode: 0440
     validate: visudo -cf %s
     require: "user[{{ .title }}]"
-    when: and (eq .ensure "present") .sudo
+    when: ensure == "present" and sudo

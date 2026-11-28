@@ -5,7 +5,7 @@ resources:
   - exec: fleetreeve.docker supports the Red Hat and Debian families only
     command: 'echo "this host is {{ .facts.os.pretty }}" >&2; exit 1'
     unless: "false"
-    when: and (ne .facts.os.family "redhat") (ne .facts.os.family "debian")
+    when: facts.os.family != "redhat" and facts.os.family != "debian"
 
   # --- Docker's package repository -------------------------------------
   # The key that signs Docker's packages comes with this module, so a host
@@ -13,54 +13,54 @@ resources:
   - file: /etc/pki/rpm-gpg/RPM-GPG-KEY-docker
     template: ../templates/docker-rpm.asc
     mode: 0644
-    when: and .docker_repo (eq .facts.os.family "redhat")
+    when: docker_repo and facts.os.family == "redhat"
 
   - file: /etc/yum.repos.d/docker-ce.repo
     template: ../templates/docker-ce.repo.tmpl
     mode: 0644
     require: file[/etc/pki/rpm-gpg/RPM-GPG-KEY-docker]
-    when: and .docker_repo (eq .facts.os.family "redhat")
+    when: docker_repo and facts.os.family == "redhat"
 
   - file: /etc/apt/keyrings
     ensure: directory
     mode: 0755
-    when: and .docker_repo (eq .facts.os.family "debian")
+    when: docker_repo and facts.os.family == "debian"
 
   - file: /etc/apt/keyrings/docker.asc
     template: ../templates/docker-deb.asc
     mode: 0644
     require: file[/etc/apt/keyrings]
-    when: and .docker_repo (eq .facts.os.family "debian")
+    when: docker_repo and facts.os.family == "debian"
 
   - file: /etc/apt/sources.list.d/docker.list
     template: ../templates/docker.list.tmpl
     mode: 0644
     require: file[/etc/apt/keyrings/docker.asc]
     notify: exec[fleetreeve.docker reads the package lists again]
-    when: and .docker_repo (eq .facts.os.family "debian")
+    when: docker_repo and facts.os.family == "debian"
 
   # apt only knows a new repository after reading the lists again.
   - exec: fleetreeve.docker reads the package lists again
     command: apt-get update -q
     refreshonly: true
-    when: and .docker_repo (eq .facts.os.family "debian")
+    when: docker_repo and facts.os.family == "debian"
 
   # --- The packages ------------------------------------------------------
   - package: "{{ .item }}"
     each: "{{ .docker_packages }}"
     require: file[/etc/yum.repos.d/docker-ce.repo]
-    when: and .docker_repo (eq .facts.os.family "redhat")
+    when: docker_repo and facts.os.family == "redhat"
 
   - package: "{{ .item }}"
     each: "{{ .docker_packages }}"
     require:
       - file[/etc/apt/sources.list.d/docker.list]
       - exec[fleetreeve.docker reads the package lists again]
-    when: and .docker_repo (eq .facts.os.family "debian")
+    when: docker_repo and facts.os.family == "debian"
 
   - package: "{{ .item }}"
     each: "{{ .docker_packages }}"
-    when: not .docker_repo
+    when: not docker_repo
 
   # --- daemon.json -------------------------------------------------------
   - file: /etc/docker
@@ -79,7 +79,7 @@ resources:
       - file[/etc/docker]
       - "package[{{ index .docker_packages 0 }}]"
     notify: service[docker]
-    when: .docker_restart
+    when: docker_restart
 
   - file: /etc/docker/daemon.json
     template: ../templates/daemon.json.tmpl
@@ -90,7 +90,7 @@ resources:
     require:
       - file[/etc/docker]
       - "package[{{ index .docker_packages 0 }}]"
-    when: not .docker_restart
+    when: not docker_restart
 
   - service: docker
     ensure: running
@@ -111,7 +111,7 @@ resources:
   - file: "{{ .docker_compose_dir }}"
     ensure: directory
     mode: 0755
-    when: .docker_compose
+    when: docker_compose
 
   - fleetreeve.docker.compose: '{{ required "docker_compose: every project needs a name" (index .item "name") }}'
     each: "{{ .docker_compose }}"

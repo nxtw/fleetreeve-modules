@@ -2,6 +2,16 @@
 
 What changed in each tagged version of this repository, per module.
 
+## v0.7.0
+
+- **This version needs fleetreeve 0.1.4 or newer.** The conditions in
+  every module are now written the way fleetreeve 0.1.4 lets them be
+  read - `when: docker_repo and facts.os.family == "redhat"` instead of
+  `when: and .docker_repo (eq .facts.os.family "redhat")` - which older
+  versions cannot read. Nothing else changed: the modules compile to the
+  same resources as before. Stay on v0.6.0 with an older fleetreeve.
+  Versions: `fleetreeve.accounts` 0.2.2, `fleetreeve.docker` 0.2.1, `fleetreeve.gitlab_runner` 0.1.1, `fleetreeve.nginx` 0.2.1, `fleetreeve.selinux` 0.1.1.
+
 ## v0.6.0
 
 - `fleetreeve.docker` 0.2.0: new type `fleetreeve.docker.compose`, a

@@ -9,7 +9,7 @@ RHEL, Rocky, Alma, Fedora) and for Debian and Ubuntu.
 # site.yaml
 include:
   - module: fleetreeve.docker
-    when: contains "docker" .host.groups     # only hosts in the group "docker"
+    when: host.groups has "docker"     # only hosts in the group "docker"
 ```
 
 ```yaml

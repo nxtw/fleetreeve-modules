@@ -16,12 +16,12 @@ resources:
   - exec: 'fleetreeve.docker.compose[{{ .title }}]: ensure must be present or absent'
     command: 'echo "ensure must be present or absent, not {{ .ensure }}" >&2; exit 1'
     unless: "false"
-    when: and (ne .ensure "present") (ne .ensure "absent")
+    when: ensure != "present" and ensure != "absent"
 
   - exec: 'fleetreeve.docker.compose[{{ .title }}]: content is required'
     command: 'echo "give the compose file as content" >&2; exit 1'
     unless: "false"
-    when: and (eq .ensure "present") (not .content)
+    when: ensure == "present" and not content
 
   # --- present -------------------------------------------------------------
   - file: '{{ .dir | default (print .docker_compose_dir "/" .title) }}'
@@ -29,7 +29,7 @@ resources:
     mode: 0750
     owner: root
     group: root
-    when: and (eq .ensure "present") .content
+    when: ensure == "present" and content
 
   # Before the compose file: the file may need these to be valid.
   - file: '{{ .dir | default (print .docker_compose_dir "/" .title) }}/.env'
@@ -40,7 +40,7 @@ resources:
     sensitive: true
     require: 'file[{{ .dir | default (print .docker_compose_dir "/" .title) }}]'
     notify: "fleetreeve.docker.project[{{ .title }}]"
-    when: and (eq .ensure "present") .content .env
+    when: ensure == "present" and content and env
 
   # Docker Compose reads the new file before it replaces the old one, so
   # a mistake in it fails the run and leaves the running project alone.
@@ -52,25 +52,25 @@ resources:
     validate: docker compose -f %s config --quiet
     require: 'file[{{ .dir | default (print .docker_compose_dir "/" .title) }}]'
     notify: "fleetreeve.docker.project[{{ .title }}]"
-    when: and (eq .ensure "present") .content
+    when: ensure == "present" and content
 
   - fleetreeve.docker.project: "{{ .title }}"
     dir: '{{ .dir | default (print .docker_compose_dir "/" .title) }}'
     require: 'file[{{ .dir | default (print .docker_compose_dir "/" .title) }}/compose.yaml]'
-    when: and (eq .ensure "present") .content
+    when: ensure == "present" and content
 
   # --- absent: the project first, then its files ----------------------------
   - fleetreeve.docker.project: "{{ .title }}"
     ensure: absent
     dir: '{{ .dir | default (print .docker_compose_dir "/" .title) }}'
-    when: eq .ensure "absent"
+    when: ensure == "absent"
 
   - file: '{{ .dir | default (print .docker_compose_dir "/" .title) }}/compose.yaml'
     ensure: absent
     require: "fleetreeve.docker.project[{{ .title }}]"
-    when: eq .ensure "absent"
+    when: ensure == "absent"
 
   - file: '{{ .dir | default (print .docker_compose_dir "/" .title) }}/.env'
     ensure: absent
     require: "fleetreeve.docker.project[{{ .title }}]"
-    when: eq .ensure "absent"
+    when: ensure == "absent"

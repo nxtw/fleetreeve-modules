@@ -60,10 +60,10 @@ vars:
 
 include:
   - module: fleetreeve.firewalld
-    when: eq .facts.os.family "redhat"
+    when: facts.os.family == "redhat"
   - module: fleetreeve.nginx
   - module: fleetreeve.gitlab_runner
-    when: eq .facts.os.family "redhat"
+    when: facts.os.family == "redhat"
   - module: fleetreeve.selinux
   - module: fleetreeve.accounts
   - module: fleetreeve.sshd
@@ -72,13 +72,13 @@ include:
 resources:
   - fleetreeve.firewalld.port: 8443/tcp
     require: service[firewalld]
-    when: eq .facts.os.family "redhat"
+    when: facts.os.family == "redhat"
 
   - fleetreeve.firewalld.port: 9000/udp
     ensure: closed
     zone: public
     require: service[firewalld]
-    when: eq .facts.os.family "redhat"
+    when: facts.os.family == "redhat"
 
   - fleetreeve.nginx.vhost: www
     server_name: www.example.com
@@ -87,15 +87,15 @@ resources:
 
   - fleetreeve.selinux.boolean: nis_enabled
     value: "off"
-    when: ne .facts.selinux "disabled"
+    when: facts.selinux != "disabled"
 
   - fleetreeve.selinux.port: 5353/udp
     type: dns_port_t
-    when: ne .facts.selinux "disabled"
+    when: facts.selinux != "disabled"
 
   - fleetreeve.selinux.fcontext: /srv/app/run.sh
     type: bin_t
-    when: ne .facts.selinux "disabled"
+    when: facts.selinux != "disabled"
 
   - fleetreeve.sshd.config: 50-sftp-only
     content: |
