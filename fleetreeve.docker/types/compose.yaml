@@ -7,7 +7,7 @@
 #           ports: ["127.0.0.1:8080:80"]
 description: A Docker Compose project from a compose file in your configuration - the file, its .env, and the project kept up.
 params:
-  ensure: {default: present, description: "present or absent. absent stops the project and removes its containers, networks and files; volumes are kept."}
+  ensure: {default: present, description: "present or absent. absent stops the project and removes its containers and networks, compose.yaml and .env; volumes, the directory and anything else in it are kept."}
   content: {default: "", description: "The compose file, as text. Required unless ensure is absent."}
   env: {type: map, default: {}, description: "Variables for the compose file, written to .env next to it (readable by root only, never shown). Empty leaves .env alone."}
   dir: {default: "", description: "The project's directory; <docker_compose_dir>/<name> when empty."}
@@ -29,7 +29,7 @@ resources:
     mode: 0750
     owner: root
     group: root
-    when: ensure == "present" and content
+    when: (ensure == "present" and content) or ensure == "absent"   # absent: the directory stays, with what else is in it
 
   # Before the compose file: the file may need these to be valid.
   - file: '{{ .dir | default (print .docker_compose_dir "/" .title) }}/.env'

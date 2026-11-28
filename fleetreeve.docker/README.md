@@ -111,7 +111,7 @@ resources:
 | `content` | required | the compose file, as text |
 | `env` | `{}` | variables for the compose file. They are written to `.env` next to it, readable by root only, and never shown in a plan or a report. Empty leaves `.env` alone |
 | `dir` | `<docker_compose_dir>/<name>` | the project's directory. Relative paths in the compose file start here |
-| `ensure` | `present` | `absent` stops the project and removes its containers, networks and files |
+| `ensure` | `present` | `absent` stops the project and removes its containers and networks, `compose.yaml` and `.env`. The directory and anything else in it stay |
 
 What it does, at every run:
 
@@ -132,8 +132,8 @@ What it does, at every run:
 Things to know about projects:
 
 - **Volumes are never removed**, not by a change and not by
-  `ensure: absent`. Remove them yourself (`docker volume rm`) when the
-  data may go.
+  `ensure: absent`, and neither is the project's directory with what a
+  service keeps in it. Remove them yourself when the data may go.
 - Images are pulled when a container is created. A newer image under the
   same tag is not noticed: name the version in the tag, and change the
   tag to upgrade.
@@ -144,7 +144,11 @@ Things to know about projects:
   secret; here it ends in a file only root can read. It is visible to
   whoever may inspect the container - in other words, to `docker_users`.
 - A compose file with `{{ ... }}` in it (a healthcheck format, say) meets
-  fleetreeve's own templates first. Write `{{ "{{" }}` for a literal `{{`.
+  fleetreeve's own templates first. In a resource in a manifest, write
+  `{{ "{{" }}` for a literal `{{` and `{{ "}}" }}` for `}}`. In
+  `docker_compose` in your data that does not help - text there is read
+  until nothing in it changes any more - so declare such a project as a
+  resource.
 - **Use `ensure: absent` to remove a project.** Merely taking it out of
   `docker_compose` removes its `compose.yaml` and `.env`, which fleetreeve
   made, but leaves the containers running: fleetreeve does not undo what

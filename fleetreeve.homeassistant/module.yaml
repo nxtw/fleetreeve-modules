@@ -1,0 +1,22 @@
+name: fleetreeve.homeassistant
+version: 0.1.0
+description: Home Assistant as a container, with its version, devices, configuration.yaml and secrets from your configuration.
+
+# Defaults; a project's data overrides them. See README.md.
+# Needs the module fleetreeve.docker (v0.6.0 of this repository or newer).
+vars:
+  homeassistant_ensure: present      # absent stops and removes the container; the configuration is kept
+  homeassistant_version: stable      # the image's tag; name a release ("2026.11.1") to choose when it changes
+  homeassistant_image: ghcr.io/home-assistant/home-assistant
+  homeassistant_pull_timeout: 1800   # seconds the image may take to download
+  homeassistant_dir: /opt/homeassistant   # its directory; Home Assistant's own files are in <dir>/config
+  homeassistant_timezone: ""         # e.g. Europe/Amsterdam; empty: the host's
+  homeassistant_network: host        # host: finds devices on your network. bridge: only its port is published
+  homeassistant_port: 8123           # with bridge: the port on the host. With host it listens on 8123
+  homeassistant_open_port: false     # with host and firewalld running: open that port in the firewall
+  homeassistant_devices: []          # devices to hand to it, e.g. a Zigbee stick: /dev/serial/by-id/usb-...
+  homeassistant_bluetooth: false     # let it use the host's Bluetooth
+  homeassistant_privileged: false    # run the container privileged; rarely needed, see README.md
+  homeassistant_configuration: ""    # configuration.yaml, as text; empty leaves the file to Home Assistant
+  homeassistant_configuration_file: ""   # or: a file of yours with it, copied as it is (full path on the server)
+  homeassistant_secrets: {}          # secrets.yaml, as name: value; empty leaves the file alone

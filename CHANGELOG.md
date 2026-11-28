@@ -2,6 +2,20 @@
 
 What changed in each tagged version of this repository, per module.
 
+## v0.8.0
+
+- New module `fleetreeve.homeassistant` 0.1.0: Home Assistant as its
+  official container - the version you name, on the host's network or a
+  bridge, with the devices you hand it - and, if you set them,
+  `configuration.yaml` and `secrets.yaml` from data, with a restart when
+  one of them changes. What Home Assistant configures itself is left to
+  it. Needs `fleetreeve.docker`.
+- `fleetreeve.docker` 0.3.0: `ensure: absent` on a Compose project now
+  leaves the project's directory, and anything else in it, where it is;
+  only the containers, networks, `compose.yaml` and `.env` go. Before, an
+  empty directory was removed and one with files in it made the run
+  fail.
+
 ## v0.7.0
 
 - **This version needs fleetreeve 0.1.4 or newer.** The conditions in

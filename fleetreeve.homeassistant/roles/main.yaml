@@ -1,0 +1,136 @@
+# Home Assistant: its container (a Compose project of one service), and
+# optionally configuration.yaml and secrets.yaml.
+resources:
+  - exec: fleetreeve.homeassistant - homeassistant_ensure must be present or absent
+    command: 'echo "homeassistant_ensure must be present or absent, not {{ .homeassistant_ensure }}" >&2; exit 1'
+    unless: "false"
+    when: homeassistant_ensure != "present" and homeassistant_ensure != "absent"
+
+  - exec: fleetreeve.homeassistant - homeassistant_network must be host or bridge
+    command: 'echo "homeassistant_network must be host or bridge, not {{ .homeassistant_network }}" >&2; exit 1'
+    unless: "false"
+    when: homeassistant_network != "host" and homeassistant_network != "bridge"
+
+  # --- Its own files, before it starts -----------------------------------
+  # Also with homeassistant_ensure: absent, so that what Home Assistant
+  # kept there stays when its container goes.
+  - file: "{{ .homeassistant_dir }}/config"
+    ensure: directory
+    mode: 0755
+    require: "file[{{ .homeassistant_dir }}]"
+
+  # Values that configuration.yaml refers to as !secret name. Readable by
+  # root only, never shown.
+  - file: "{{ .homeassistant_dir }}/config/secrets.yaml"
+    content: "# Managed by fleetreeve (module fleetreeve.homeassistant). Changes made here are put back.\n{{ range $name, $value := .homeassistant_secrets }}{{ $name }}: {{ toJson $value }}\n{{ end }}"
+    mode: 0600
+    owner: root
+    group: root
+    sensitive: true
+    require: "file[{{ .homeassistant_dir }}/config]"
+    before: "fleetreeve.docker.project[homeassistant]"
+    notify: exec[fleetreeve.homeassistant restarts Home Assistant]
+    when: homeassistant_secrets
+
+  - file: "{{ .homeassistant_dir }}/config/configuration.yaml"
+    content: "{{ .homeassistant_configuration }}"
+    mode: 0644
+    owner: root
+    group: root
+    require: "file[{{ .homeassistant_dir }}/config]"
+    before: "fleetreeve.docker.project[homeassistant]"
+    notify: exec[fleetreeve.homeassistant restarts Home Assistant]
+    when: homeassistant_configuration and not homeassistant_configuration_file
+
+  # Or from a file of your own, copied as it is: for a configuration with
+  # Home Assistant's templates in it, whose braces fleetreeve would
+  # otherwise take for its own.
+  - file: "{{ .homeassistant_dir }}/config/configuration.yaml"
+    source: "{{ .homeassistant_configuration_file }}"
+    mode: 0644
+    owner: root
+    group: root
+    require: "file[{{ .homeassistant_dir }}/config]"
+    before: "fleetreeve.docker.project[homeassistant]"
+    notify: exec[fleetreeve.homeassistant restarts Home Assistant]
+    when: homeassistant_configuration_file and not homeassistant_configuration
+
+  - exec: fleetreeve.homeassistant - give homeassistant_configuration or homeassistant_configuration_file, not both
+    command: 'echo "set homeassistant_configuration or homeassistant_configuration_file, not both" >&2; exit 1'
+    unless: "false"
+    when: homeassistant_configuration and homeassistant_configuration_file
+
+  # --- The container -------------------------------------------------------
+  # The image is large. Fetched here, with time to do it, so that starting
+  # the project does not have to within its five minutes.
+  - exec: fleetreeve.homeassistant fetches the image
+    command: "docker pull --quiet {{ .homeassistant_image }}:{{ .homeassistant_version }}"
+    unless: "docker image inspect {{ .homeassistant_image }}:{{ .homeassistant_version }} >/dev/null 2>&1"
+    timeout: "{{ .homeassistant_pull_timeout }}"
+    require: service[docker]
+    when: homeassistant_ensure == "present"
+
+  - fleetreeve.docker.compose: homeassistant
+    dir: "{{ .homeassistant_dir }}"
+    content: |
+      # Managed by fleetreeve (module fleetreeve.homeassistant).
+      services:
+        homeassistant:
+          container_name: homeassistant
+          image: {{ .homeassistant_image }}:{{ .homeassistant_version }}
+          restart: unless-stopped
+      {{- if eq .homeassistant_network "host" }}
+          network_mode: host
+      {{- else }}
+          ports: ["{{ .homeassistant_port }}:8123"]
+      {{- end }}
+      {{- if .homeassistant_privileged }}
+          privileged: true
+      {{- end }}
+      {{- if .homeassistant_timezone }}
+          environment:
+            TZ: {{ toJson .homeassistant_timezone }}
+      {{- end }}
+          volumes:
+            - ./config:/config
+            - /etc/localtime:/etc/localtime:ro
+      {{- if .homeassistant_bluetooth }}
+            - /run/dbus:/run/dbus:ro
+      {{- end }}
+      {{- if .homeassistant_devices }}
+          devices:
+      {{- range .homeassistant_devices }}
+            - {{ toJson . }}
+      {{- end }}
+      {{- end }}
+    require:
+      - service[docker]
+      - exec[fleetreeve.homeassistant fetches the image]
+    when: homeassistant_ensure == "present"
+
+  # Home Assistant reads configuration.yaml and secrets.yaml when it
+  # starts, so a change in one of them restarts it - unless it started
+  # after the change anyway, as on the run that first starts it, or is
+  # not there at all.
+  - exec: fleetreeve.homeassistant restarts Home Assistant
+    command: |
+      started=$(docker inspect --format '{{ "{{" }}.State.StartedAt{{ "}}" }}' homeassistant 2>/dev/null) || exit 0
+      started=$(date -d "$started" +%s)
+      changed=$(stat -c %Y "{{ .homeassistant_dir }}/config/configuration.yaml" "{{ .homeassistant_dir }}/config/secrets.yaml" 2>/dev/null | sort -n | tail -1)
+      [ -z "$changed" ] || [ "$started" -gt "$changed" ] || docker restart homeassistant >/dev/null
+    refreshonly: true
+    require: "fleetreeve.docker.compose[homeassistant]"
+
+  # With its own network stack the port is the host's, and firewalld
+  # decides who reaches it. (A published port, with bridge, is opened by
+  # Docker itself.)
+  - exec: fleetreeve.homeassistant opens port 8123 in firewalld
+    command: firewall-cmd --quiet --permanent --add-port=8123/tcp && firewall-cmd --quiet --add-port=8123/tcp
+    unless: '! systemctl is-active --quiet firewalld || { firewall-cmd --quiet --query-port=8123/tcp && firewall-cmd --quiet --permanent --query-port=8123/tcp; }'
+    when: homeassistant_ensure == "present" and homeassistant_open_port and homeassistant_network == "host"
+
+  # --- absent --------------------------------------------------------------
+  - fleetreeve.docker.compose: homeassistant
+    dir: "{{ .homeassistant_dir }}"
+    ensure: absent
+    when: homeassistant_ensure == "absent"

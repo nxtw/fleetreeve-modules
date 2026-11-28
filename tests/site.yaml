@@ -44,6 +44,20 @@ vars:
     default-address-pools:
       - {base: 10.200.0.0/16, size: 24}
 
+  homeassistant_version: "2026.11.1"
+  homeassistant_timezone: Europe/Amsterdam
+  homeassistant_open_port: true
+  homeassistant_bluetooth: true
+  homeassistant_devices: ["/dev/serial/by-id/usb-example-if00-port0", "/dev/ttyACM0:/dev/zwave"]
+  homeassistant_secrets: {home_latitude: 52.37, mqtt_password: not-a-real-one}
+  homeassistant_configuration: |
+    default_config:
+    homeassistant:
+      name: Home
+      latitude: !secret home_latitude
+  # homeassistant_configuration_file is the other way; it needs a file on
+  # the machine that compiles, so it is tried by hand, not here.
+
   accounts_groups: [admins]
   accounts:
     - name: alice
@@ -68,6 +82,7 @@ include:
   - module: fleetreeve.accounts
   - module: fleetreeve.sshd
   - module: fleetreeve.docker
+  - module: fleetreeve.homeassistant
 
 resources:
   - fleetreeve.firewalld.port: 8443/tcp
