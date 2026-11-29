@@ -2,6 +2,12 @@
 
 What changed in each tagged version of this repository, per module.
 
+## v0.16.1
+
+- `fleetreeve.firewalld` 0.2.1: a port with `source` that was also open
+  to everyone is closed for everyone, so that the addresses named are
+  really the only ones let in. In 0.2.0 it stayed open.
+
 ## v0.16.0
 
 - `fleetreeve.firewalld` 0.2.0: **a port for some addresses only.**

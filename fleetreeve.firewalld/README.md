@@ -33,9 +33,10 @@ With `source` the port is not opened to everyone: each address or network
 named gets a rule of its own that lets it in (a rich rule, in firewalld's
 words). Those rules are the resource's to keep. Take an address off the
 list and it is shut out again; change the address and the old one goes.
-`ensure: closed` removes them all. Rules of any other kind, and the same
-port opened for everyone elsewhere, are left alone - so a port that is
-also open to everyone stays open to everyone.
+`ensure: closed` removes them all. "These addresses" means these only:
+if the port was open to everyone, it is closed. Rules of any other kind
+are left alone, and so is a firewalld *service* that covers the port
+(`ssh` for 22): this type knows ports, not services.
 
 ## Where firewalld may or may not run
 

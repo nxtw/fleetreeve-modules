@@ -7,7 +7,8 @@
 # Without `source` the port itself is opened or closed. With it, the port
 # is opened for those addresses only, by one rich rule each; the rules of
 # that kind for this port are then this resource's to keep: an address
-# that is no longer named loses its rule.
+# that is no longer named loses its rule, and the port itself is closed
+# if it was open to everyone - "these addresses" means these only.
 set -eu
 port=$FLEETREEVE_TITLE
 want=${FLEETREEVE_PARAM_ENSURE:-open}
@@ -30,12 +31,13 @@ if [ "$optional" = true ] && ! firewall-cmd --state >/dev/null 2>&1; then
     exit 0
 fi
 
-if [ -z "$sources" ]; then
-    # Is the port open? $1 is --permanent or empty (the running firewall).
-    # Before firewalld is installed or started the answer is "closed".
-    is_open() { firewall-cmd $1 $zone --query-port="$port" >/dev/null 2>&1; }
-    state() { if is_open "$1"; then echo open; else echo closed; fi; }
+# Is the port open to everyone? $1 is --permanent or empty (the running
+# firewall). Before firewalld is installed or started the answer is
+# "closed".
+is_open() { firewall-cmd $1 $zone --query-port="$port" >/dev/null 2>&1; }
+state() { if is_open "$1"; then echo open; else echo closed; fi; }
 
+if [ -z "$sources" ]; then
     case $1 in
     check)
         [ "$(state --permanent)" = "$want" ] || echo "permanent: $(state --permanent) -> $want"
@@ -87,4 +89,12 @@ for scope in --permanent ''; do
             firewall-cmd $scope $zone --remove-rich-rule="$(rule "$s")" >/dev/null
         fi
     done
+    # Open to everyone, the port would let in whoever the list leaves out.
+    if is_open "$scope"; then
+        if [ "$1" = check ]; then
+            echo "$label, from everyone: open -> closed"
+        else
+            firewall-cmd $scope $zone --remove-port="$port" >/dev/null
+        fi
+    fi
 done
