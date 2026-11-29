@@ -1,0 +1,21 @@
+# The time zone: /etc/localtime points at the zone's file.
+resources:
+  # The zones themselves. Minimal installations may lack them.
+  - package: tzdata
+
+  # A name that does not exist would leave a link to nothing.
+  - exec: 'fleetreeve.timezone - there is no time zone {{ .timezone }}'
+    command: 'echo "there is no time zone {{ .timezone }} (see timedatectl list-timezones)" >&2; exit 1'
+    unless: 'test -f "/usr/share/zoneinfo/{{ .timezone }}"'
+    require: package[tzdata]
+
+  - file: /etc/localtime
+    ensure: link
+    target: "/usr/share/zoneinfo/{{ .timezone }}"
+    require: "exec[fleetreeve.timezone - there is no time zone {{ .timezone }}]"
+
+  # Debian and Ubuntu also keep the name, which some programs read.
+  - file: /etc/timezone
+    content: "{{ .timezone }}\n"
+    mode: 0644
+    when: facts.os.family == "debian"

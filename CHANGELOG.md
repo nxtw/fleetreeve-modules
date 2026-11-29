@@ -2,6 +2,23 @@
 
 What changed in each tagged version of this repository, per module.
 
+## v0.9.0
+
+Six modules for what nearly every host needs:
+
+- `fleetreeve.chrony` 0.1.0: time synchronisation - pools, servers, and
+  networks to serve time to; chronyd checks its configuration before it
+  goes live.
+- `fleetreeve.updates` 0.1.0: automatic updates with `dnf-automatic` or
+  `unattended-upgrades` - all updates or security fixes only, with or
+  without reboots.
+- `fleetreeve.ufw` 0.1.0: the firewall on Debian and Ubuntu, with the
+  type `fleetreeve.ufw.port`. Ports are allowed before the firewall is
+  switched on.
+- `fleetreeve.sysctl` 0.1.0: kernel settings from data, and the type
+  `fleetreeve.sysctl.setting` for one setting next to what needs it.
+- `fleetreeve.timezone` 0.1.0 and `fleetreeve.hostname` 0.1.0.
+
 ## v0.8.0
 
 - New module `fleetreeve.homeassistant` 0.1.0: Home Assistant as its

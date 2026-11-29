@@ -1,0 +1,14 @@
+// Managed by fleetreeve (module fleetreeve.updates). Changes made here are put back.
+Unattended-Upgrade::Automatic-Reboot "{{ if .updates_reboot }}true{{ else }}false{{ end }}";
+Unattended-Upgrade::Automatic-Reboot-Time "{{ .updates_reboot_time }}";
+{{ if eq .updates_type "all" }}
+// Besides security fixes, which the distribution's own configuration
+// lists: every other update of the release.
+{{ if eq .facts.os.name "ubuntu" }}Unattended-Upgrade::Allowed-Origins {
+    "${distro_id}:${distro_codename}-updates";
+};
+{{ else }}Unattended-Upgrade::Origins-Pattern {
+    "origin=Debian,codename=${distro_codename}-updates";
+    "origin=Debian,codename=${distro_codename},label=Debian";
+};
+{{ end }}{{ end }}

@@ -1,0 +1,6 @@
+name: fleetreeve.timezone
+version: 0.1.0
+description: The time zone of a host.
+
+vars:
+  timezone: UTC                      # a name from the time zone database, e.g. Europe/Amsterdam

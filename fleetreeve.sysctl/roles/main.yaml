@@ -1,0 +1,21 @@
+# The settings in `sysctl`, in one file that is read at boot, and applied
+# when it changes.
+resources:
+  # There on every ordinary installation; a minimal one may lack it.
+  - file: /etc/sysctl.d
+    ensure: directory
+    mode: 0755
+
+  - file: /etc/sysctl.d/90-fleetreeve.conf
+    content: "# Managed by fleetreeve (module fleetreeve.sysctl). Changes made here are put back.\n{{ range $name, $value := .sysctl }}{{ $name }} = {{ $value }}\n{{ end }}"
+    mode: 0644
+    owner: root
+    group: root
+    require: file[/etc/sysctl.d]
+    notify: exec[fleetreeve.sysctl applies its settings]
+
+  # Only this file: `sysctl --system` would also apply every other file
+  # again, undoing what was changed by hand for a reason.
+  - exec: fleetreeve.sysctl applies its settings
+    command: sysctl -p /etc/sysctl.d/90-fleetreeve.conf
+    refreshonly: true

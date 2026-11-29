@@ -1,0 +1,51 @@
+# ufw: its defaults, the ports in `ufw_allow`, and the firewall switched on
+# - in that order, so that SSH is allowed before anything is denied.
+resources:
+  - exec: fleetreeve.ufw supports Debian and Ubuntu only
+    command: 'echo "this host is {{ .facts.os.pretty }}; on the Red Hat family use fleetreeve.firewalld" >&2; exit 1'
+    unless: "false"
+    when: facts.os.family != "debian"
+
+  - package: ufw
+    when: facts.os.family == "debian"
+
+  - line: fleetreeve.ufw incoming
+    path: /etc/default/ufw
+    line: 'DEFAULT_INPUT_POLICY="{{ if eq .ufw_incoming "allow" }}ACCEPT{{ else if eq .ufw_incoming "reject" }}REJECT{{ else }}DROP{{ end }}"'
+    match: '^DEFAULT_INPUT_POLICY='
+    require: package[ufw]
+    notify: exec[fleetreeve.ufw reads its settings again]
+    when: facts.os.family == "debian"
+
+  - line: fleetreeve.ufw outgoing
+    path: /etc/default/ufw
+    line: 'DEFAULT_OUTPUT_POLICY="{{ if eq .ufw_outgoing "deny" }}DROP{{ else if eq .ufw_outgoing "reject" }}REJECT{{ else }}ACCEPT{{ end }}"'
+    match: '^DEFAULT_OUTPUT_POLICY='
+    require: package[ufw]
+    notify: exec[fleetreeve.ufw reads its settings again]
+    when: facts.os.family == "debian"
+
+  - fleetreeve.ufw.port: "{{ .item }}"
+    each: "{{ .ufw_allow }}"
+    require: package[ufw]
+    before: exec[fleetreeve.ufw switches the firewall on]
+    when: facts.os.family == "debian"
+
+  - exec: fleetreeve.ufw switches the firewall on
+    command: ufw --force enable
+    unless: 'ufw status 2>/dev/null | grep -q "^Status: active"'
+    require:
+      - line[fleetreeve.ufw incoming]
+      - line[fleetreeve.ufw outgoing]
+    when: facts.os.family == "debian"
+
+  - exec: fleetreeve.ufw reads its settings again
+    command: 'if ufw status | grep -q "^Status: active"; then ufw reload; fi'
+    refreshonly: true
+    require: exec[fleetreeve.ufw switches the firewall on]
+    when: facts.os.family == "debian"
+
+  - service: ufw
+    enabled: true
+    require: exec[fleetreeve.ufw switches the firewall on]
+    when: facts.os.family == "debian"

@@ -1,0 +1,9 @@
+name: fleetreeve.updates
+version: 0.1.0
+description: Automatic package updates - which ones, and whether the host may reboot for them.
+
+# Defaults; a project's data overrides them. See README.md.
+vars:
+  updates_type: all                  # all, or security: only updates marked as security fixes
+  updates_reboot: false              # reboot by itself when an update needs it
+  updates_reboot_time: "03:30"       # Debian and Ubuntu: when; "now" for right after the update

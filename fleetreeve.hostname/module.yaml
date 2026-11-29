@@ -1,0 +1,6 @@
+name: fleetreeve.hostname
+version: 0.1.0
+description: The host name of a host - by default the name it has in the inventory.
+
+vars:
+  hostname: ""                       # empty: the host's name in the inventory

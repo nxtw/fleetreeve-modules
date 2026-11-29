@@ -1,0 +1,32 @@
+# Used as:   - fleetreeve.sysctl.setting: net.ipv4.ip_forward
+#              value: 1
+description: One kernel setting, kept across reboots and applied at once - for a role that needs it, next to what needs it.
+params:
+  value: {required: true, description: "The value."}
+  ensure: {default: present, description: "present or absent. absent removes the file; the running kernel keeps the value until it is set otherwise or the host reboots."}
+
+resources:
+  # The directory, should a minimal installation lack it. Not a file
+  # resource: every setting would declare the same one.
+  - exec: "fleetreeve.sysctl makes /etc/sysctl.d for {{ .title }}"
+    command: mkdir -p -m 0755 /etc/sysctl.d
+    unless: test -d /etc/sysctl.d
+    when: ensure == "present"
+
+  - file: "/etc/sysctl.d/91-fleetreeve-{{ .title }}.conf"
+    content: "# Managed by fleetreeve (fleetreeve.sysctl.setting).\n{{ .title }} = {{ .value }}\n"
+    mode: 0644
+    owner: root
+    group: root
+    require: "exec[fleetreeve.sysctl makes /etc/sysctl.d for {{ .title }}]"
+    notify: "exec[fleetreeve.sysctl applies {{ .title }}]"
+    when: ensure == "present"
+
+  - exec: "fleetreeve.sysctl applies {{ .title }}"
+    command: 'sysctl -p "/etc/sysctl.d/91-fleetreeve-{{ .title }}.conf"'
+    refreshonly: true
+    when: ensure == "present"
+
+  - file: "/etc/sysctl.d/91-fleetreeve-{{ .title }}.conf"
+    ensure: absent
+    when: ensure != "present"

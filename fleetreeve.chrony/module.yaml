@@ -1,0 +1,11 @@
+name: fleetreeve.chrony
+version: 0.1.0
+description: Time synchronisation with chrony - where the time comes from, from data.
+
+# Defaults; a project's data overrides them. See README.md.
+vars:
+  chrony_pools: [pool.ntp.org]       # pools of time servers; each gives several
+  chrony_servers: []                 # single servers, e.g. your own: [ntp1.example.com]
+  chrony_options: iburst             # for every pool and server: iburst gets the first time quickly
+  chrony_allow: []                   # networks this host serves time to; empty: none
+  chrony_extra: ""                   # further lines for chrony.conf, as they are

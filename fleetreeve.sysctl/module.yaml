@@ -1,0 +1,6 @@
+name: fleetreeve.sysctl
+version: 0.1.0
+description: Kernel settings (sysctl), kept across reboots and applied at once.
+
+vars:
+  sysctl: {}                         # settings as name: value, e.g. {net.ipv4.ip_forward: 1}

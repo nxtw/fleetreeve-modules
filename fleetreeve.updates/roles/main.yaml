@@ -1,0 +1,69 @@
+# Automatic updates with the distribution's own tool: dnf-automatic on
+# the Red Hat family, unattended-upgrades on Debian and Ubuntu.
+resources:
+  - exec: fleetreeve.updates supports the Red Hat and Debian families only
+    command: 'echo "this host is {{ .facts.os.pretty }}" >&2; exit 1'
+    unless: "false"
+    when: facts.os.family != "redhat" and facts.os.family != "debian"
+
+  - exec: fleetreeve.updates - updates_type must be all or security
+    command: 'echo "updates_type must be all or security, not {{ .updates_type }}" >&2; exit 1'
+    unless: "false"
+    when: updates_type != "all" and updates_type != "security"
+
+  # --- Red Hat family ------------------------------------------------------
+  - package: dnf-automatic
+    when: facts.os.family == "redhat"
+
+  - line: fleetreeve.updates which updates
+    path: /etc/dnf/automatic.conf
+    line: 'upgrade_type = {{ if eq .updates_type "security" }}security{{ else }}default{{ end }}'
+    match: '^upgrade_type\s*='
+    require: package[dnf-automatic]
+    when: facts.os.family == "redhat"
+
+  - line: fleetreeve.updates installs them
+    path: /etc/dnf/automatic.conf
+    line: "apply_updates = yes"
+    match: '^apply_updates\s*='
+    require: package[dnf-automatic]
+    when: facts.os.family == "redhat"
+
+  - line: fleetreeve.updates reboot
+    path: /etc/dnf/automatic.conf
+    line: "reboot = {{ if .updates_reboot }}when-needed{{ else }}never{{ end }}"
+    match: '^reboot\s*='
+    require: package[dnf-automatic]
+    when: facts.os.family == "redhat"
+
+  - service: dnf-automatic.timer
+    ensure: running
+    enabled: true
+    require: package[dnf-automatic]
+    when: facts.os.family == "redhat"
+
+  # --- Debian and Ubuntu ---------------------------------------------------
+  - package: unattended-upgrades
+    when: facts.os.family == "debian"
+
+  # Switches the daily run on.
+  - file: /etc/apt/apt.conf.d/20auto-upgrades
+    content: |
+      // Managed by fleetreeve (module fleetreeve.updates). Changes made here are put back.
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+    mode: 0644
+    require: package[unattended-upgrades]
+    when: facts.os.family == "debian"
+
+  - file: /etc/apt/apt.conf.d/52fleetreeve-unattended-upgrades
+    template: ../templates/52fleetreeve.tmpl
+    mode: 0644
+    require: package[unattended-upgrades]
+    when: facts.os.family == "debian"
+
+  - service: unattended-upgrades
+    ensure: running
+    enabled: true
+    require: package[unattended-upgrades]
+    when: facts.os.family == "debian"

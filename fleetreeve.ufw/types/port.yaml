@@ -1,0 +1,8 @@
+# Used as:   - fleetreeve.ufw.port: 8080/tcp
+#            - fleetreeve.ufw.port: 5432/tcp
+#              from: 10.0.0.0/8
+description: A port in ufw, open or closed, both now and after a reboot.
+params:
+  ensure: {default: open, description: "open or closed. closed removes the rule; what then happens to the port is the firewall's default."}
+  from: {default: "", description: "Only from this address or network (10.0.0.0/8); from anywhere when empty."}
+script: port.sh

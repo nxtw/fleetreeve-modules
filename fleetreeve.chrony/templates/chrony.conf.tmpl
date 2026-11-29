@@ -1,0 +1,21 @@
+# Managed by fleetreeve (module fleetreeve.chrony). Changes made here are put back.
+{{ range .chrony_pools }}pool {{ . }} {{ $.chrony_options }}
+{{ end }}{{ range .chrony_servers }}server {{ . }} {{ $.chrony_options }}
+{{ end }}
+# Where chrony keeps what it learnt about this machine's clock.
+driftfile {{ if eq .facts.os.family "debian" }}/var/lib/chrony/chrony.drift{{ else }}/var/lib/chrony/drift{{ end }}
+
+# Step the clock when it is far off, but only in the first three updates;
+# after that it is slewed, so that time never jumps under running programs.
+makestep 1.0 3
+
+# Keep the hardware clock in step.
+rtcsync
+
+# Keys for authenticated time sources, and where logs go.
+keyfile {{ if eq .facts.os.family "debian" }}/etc/chrony/chrony.keys{{ else }}/etc/chrony.keys{{ end }}
+logdir /var/log/chrony
+{{ range .chrony_allow }}
+allow {{ . }}{{ end }}
+{{ if .chrony_extra }}
+{{ .chrony_extra }}{{ end }}

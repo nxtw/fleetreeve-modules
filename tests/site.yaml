@@ -58,6 +58,15 @@ vars:
   # homeassistant_configuration_file is the other way; it needs a file on
   # the machine that compiles, so it is tried by hand, not here.
 
+  timezone: Europe/Amsterdam
+  hostname: web1
+  sysctl: {net.ipv4.ip_forward: 1, vm.swappiness: 10}
+  chrony_servers: [ntp1.example.com]
+  chrony_allow: [10.0.0.0/8]
+  updates_type: security
+  updates_reboot: true
+  ufw_allow: [22/tcp, 80/tcp, "6000:6007/udp"]
+
   accounts_groups: [admins]
   accounts:
     - name: alice
@@ -81,6 +90,13 @@ include:
   - module: fleetreeve.selinux
   - module: fleetreeve.accounts
   - module: fleetreeve.sshd
+  - module: fleetreeve.chrony
+  - module: fleetreeve.updates
+  - module: fleetreeve.timezone
+  - module: fleetreeve.hostname
+  - module: fleetreeve.sysctl
+  - module: fleetreeve.ufw
+    when: facts.os.family == "debian"
   - module: fleetreeve.docker
   - module: fleetreeve.homeassistant
 
@@ -133,3 +149,20 @@ resources:
   - fleetreeve.docker.project: elsewhere
     dir: /srv/elsewhere
     require: service[docker]
+
+  - fleetreeve.sysctl.setting: net.core.somaxconn
+    value: 4096
+
+  - fleetreeve.sysctl.setting: net.ipv4.tcp_syncookies
+    value: 1
+    ensure: absent
+
+  - fleetreeve.ufw.port: 5432/tcp
+    from: 10.0.0.0/8
+    require: package[ufw]
+    when: facts.os.family == "debian"
+
+  - fleetreeve.ufw.port: 8443/tcp
+    ensure: closed
+    require: package[ufw]
+    when: facts.os.family == "debian"

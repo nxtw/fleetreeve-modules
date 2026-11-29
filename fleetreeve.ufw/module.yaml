@@ -1,0 +1,9 @@
+name: fleetreeve.ufw
+version: 0.1.0
+description: The firewall on Debian and Ubuntu (ufw), and open ports as resources of their own.
+
+# Defaults; a project's data overrides them. See README.md.
+vars:
+  ufw_allow: [22/tcp]                # ports open to everyone, as <port>/<protocol>. Keep SSH in it
+  ufw_incoming: deny                 # what happens to everything else coming in: deny, reject or allow
+  ufw_outgoing: allow                # and to what goes out
