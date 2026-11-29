@@ -2,6 +2,22 @@
 
 What changed in each tagged version of this repository, per module.
 
+## v0.14.0
+
+- New: **`fleetreeve.alertmanager`** - Alertmanager from the project's
+  release, verified by checksum. Its interface is on the host itself
+  only; its configuration, which may hold passwords, is readable by root
+  and Alertmanager and checked by `amtool` before it is used. It offers
+  itself to Prometheus and to Grafana by export. Out of the box it sends
+  alerts nowhere: say where in `alertmanager_receivers`.
+- `fleetreeve.prometheus` 0.3.0: **alerts.** It sends them to the
+  Alertmanagers that exported themselves, and comes with rules for the
+  basics of hosts (`prometheus_host_rules`): a target down, disk, file
+  entries, memory, load, clock, a restart. Rules of your own are files in
+  `/etc/prometheus/rules.d`. *If you have 0.2.0:* the rules are worked
+  out from the next run on and show in Prometheus; nothing is sent
+  anywhere until there is an Alertmanager.
+
 ## v0.13.0
 
 - New: **`fleetreeve.grafana`** - Grafana from Grafana's own repository.

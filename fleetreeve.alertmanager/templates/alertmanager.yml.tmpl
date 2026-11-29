@@ -1,0 +1,7 @@
+# Managed by fleetreeve (module fleetreeve.alertmanager). Changes made here are put back.
+global: {{ toJson .alertmanager_global }}
+route: {{ toJson .alertmanager_route }}
+receivers: {{ toJson .alertmanager_receivers }}
+inhibit_rules: {{ toJson .alertmanager_inhibit_rules }}
+# Message templates of your own: files you put in this directory.
+templates: ["/etc/alertmanager/templates/*.tmpl"]

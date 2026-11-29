@@ -1,0 +1,35 @@
+name: fleetreeve.alertmanager
+version: 0.1.0
+description: Alertmanager - from the project's own release; it takes Prometheus's alerts, groups them and sends them where you say.
+
+# Defaults; a project's data overrides them. See README.md.
+# Needs fleetreeve 0.1.6 or newer: it finds Prometheus by an exported resource.
+vars:
+  alertmanager_version: "0.35.1"
+  alertmanager_checksums:            # SHA-256 of that version's archives, as its release publishes them
+    amd64: 626bb9ae4486e14044705a6d6a0394f2ad8e3bf40df918f18f15b3d3775aa069
+    arm64: 780c75de6941bcb31f2663679d190c9b62a714f5de5fb1e449213b4240e1279c
+  alertmanager_listen: "127.0.0.1:9093"   # address and port of its interface. It has no login: see README.md before opening it up
+  alertmanager_external_url: ""      # the address people reach it by: what the links in notifications point to
+  alertmanager_prometheus: ""        # a tag: offer this Alertmanager to the Prometheus that collects it ("prometheus")
+  alertmanager_grafana: ""           # a tag: offer it as a data source to the Grafana that collects it ("grafana")
+
+  # Where alerts go. A receiver without anything in it sends nothing:
+  # alerts are then to be seen in Alertmanager, and nowhere else.
+  alertmanager_receivers:
+    - name: default
+  alertmanager_route:                # which alerts go to which receiver, and how often
+    receiver: default
+    group_by: [alertname, instance]
+    group_wait: 30s
+    group_interval: 5m
+    repeat_interval: 4h
+  alertmanager_inhibit_rules:        # a host that is down does not also warn about its disk
+    - source_matchers: ['severity="critical"']
+      target_matchers: ['severity="warning"']
+      equal: [instance]
+  alertmanager_global: {}            # settings for all receivers: the mail server, for one
+  alertmanager_manage_config: true   # false: /etc/alertmanager/alertmanager.yml is a file of your own (see README.md)
+
+  alertmanager_flags: []             # further flags
+  alertmanager_url: https://github.com/prometheus/alertmanager/releases/download   # or a mirror of it

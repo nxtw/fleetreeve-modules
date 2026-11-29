@@ -1,0 +1,27 @@
+# Managed by fleetreeve (module fleetreeve.alertmanager). Changes made here are put back.
+[Unit]
+Description=Alertmanager: groups alerts and sends them on
+Documentation=https://prometheus.io/docs/alerting/latest/alertmanager/
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=alertmanager
+Group=alertmanager
+# One Alertmanager, not a cluster of them: it does not listen for others.
+ExecStart=/usr/local/bin/alertmanager --config.file=/etc/alertmanager/alertmanager.yml --storage.path=/var/lib/alertmanager --web.listen-address={{ .alertmanager_listen }} --cluster.listen-address={{ if .alertmanager_external_url }} --web.external-url={{ .alertmanager_external_url }}{{ end }}{{ range .alertmanager_flags }} {{ . }}{{ end }}
+# A changed configuration is read without a restart.
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/alertmanager
+ProtectHome=yes
+PrivateTmp=yes
+ProtectControlGroups=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+
+[Install]
+WantedBy=multi-user.target

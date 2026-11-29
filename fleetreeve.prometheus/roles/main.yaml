@@ -53,11 +53,42 @@ resources:
     purge: true
     require: file[/etc/prometheus]
 
-  # What hosts exported for a Prometheus server (see README.md): files,
-  # and uses of this module's own target type.
+  # --- Alerts --------------------------------------------------------------
+  # Where alerts are sent: the Alertmanagers that exported themselves
+  # (fleetreeve.alertmanager), one file each, like the targets.
+  - file: /etc/prometheus/alertmanagers.d
+    ensure: directory
+    mode: 0755
+    purge: true
+    require: file[/etc/prometheus]
+
+  # What is an alert: every *.yaml here, yours included. Only what this
+  # configuration puts there stays.
+  - file: /etc/prometheus/rules.d
+    ensure: directory
+    mode: 0755
+    purge: true
+    require: file[/etc/prometheus]
+
+  # Copied as it is: rules are full of braces that are Prometheus's.
+  - file: /etc/prometheus/rules.d/fleetreeve-hosts.yaml
+    source: ../templates/hosts.rules.yaml
+    mode: 0644
+    validate: /usr/local/bin/promtool check rules %s
+    require:
+      - file[/etc/prometheus/rules.d]
+      - exec[fleetreeve.prometheus installs the binaries]
+    notify: service[prometheus]
+    when: prometheus_host_rules
+
+  # What hosts exported for a Prometheus server (see README.md): files -
+  # targets, Alertmanagers, rules - and uses of this module's own target type.
   - collect: [file, fleetreeve.prometheus.target]
     tag: "{{ .prometheus_tag }}"
-    require: "file[{{ .prometheus_targets_dir }}]"
+    require:
+      - "file[{{ .prometheus_targets_dir }}]"
+      - file[/etc/prometheus/alertmanagers.d]
+      - file[/etc/prometheus/rules.d]
 
   # --- Configuration -------------------------------------------------------
   # promtool reads the new file before it replaces the old one.
@@ -69,6 +100,8 @@ resources:
     validate: /usr/local/bin/promtool check config %s
     require:
       - file[/etc/prometheus]
+      - file[/etc/prometheus/rules.d]
+      - file[/etc/prometheus/alertmanagers.d]
       - exec[fleetreeve.prometheus installs the binaries]
     notify: service[prometheus]
 

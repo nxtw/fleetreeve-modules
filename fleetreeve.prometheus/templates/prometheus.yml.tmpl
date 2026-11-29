@@ -1,6 +1,17 @@
 # Managed by fleetreeve (module fleetreeve.prometheus). Changes made here are put back.
 global:
   scrape_interval: {{ .prometheus_scrape_interval }}
+  evaluation_interval: {{ .prometheus_evaluation_interval }}
+
+# What is an alert: every file of rules in the directory.
+rule_files: ["/etc/prometheus/rules.d/*.yaml"]
+
+# Where alerts go: the Alertmanagers that exported themselves, one file
+# each. With none, alerts are only to be seen in Prometheus.
+alerting:
+  alertmanagers:
+    - file_sd_configs:
+        - files: ["/etc/prometheus/alertmanagers.d/*.yaml"]
 
 scrape_configs:
   # Prometheus itself.

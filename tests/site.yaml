@@ -84,6 +84,13 @@ vars:
   node_exporter_export: prometheus
   prometheus_retention: 30d
   prometheus_grafana: grafana
+  alertmanager_prometheus: prometheus
+  alertmanager_grafana: grafana
+  alertmanager_external_url: https://alerts.example.com
+  alertmanager_receivers:
+    - name: default
+      webhook_configs:
+        - url: https://hooks.example.com/alerts
   grafana_settings: {users_default_theme: light}
   grafana_datasources:
     - {name: Loki, type: loki, url: "http://127.0.0.1:3100"}
@@ -149,6 +156,7 @@ include:
   - module: fleetreeve.node_exporter
   - module: fleetreeve.prometheus
   - module: fleetreeve.grafana
+  - module: fleetreeve.alertmanager
   - module: fleetreeve.postgresql
   - module: fleetreeve.backup
   - module: fleetreeve.acme

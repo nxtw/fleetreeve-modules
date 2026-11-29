@@ -45,6 +45,8 @@ otherwise; see [Reaching its interface](#reaching-its-interface).
 | `prometheus_scrape_interval` | `30s` | how often targets are asked |
 | `prometheus_tag` | `prometheus` | the tag of the exported targets this server takes in |
 | `prometheus_targets_dir` | `/etc/prometheus/targets.d` | where they land. Exporting hosts must name the same directory |
+| `prometheus_host_rules` | `true` | the alert rules below |
+| `prometheus_evaluation_interval` | `30s` | how often alert rules are worked out |
 | `prometheus_grafana` | | a tag (`grafana`): offer this server as a data source to the Grafana that collects it, see [`fleetreeve.grafana`](../fleetreeve.grafana) |
 | `prometheus_scrape_configs` | `[]` | further scrape configurations, written as Prometheus documents them |
 | `prometheus_flags` | `[]` | further flags for the server |
@@ -100,6 +102,42 @@ reason the page linked above gives.
 
 Several Prometheus servers can each take their own share: give them
 different `prometheus_tag`s and export with the one you mean.
+
+## Alerts
+
+Prometheus decides what an alert is; telling people is
+[`fleetreeve.alertmanager`](../fleetreeve.alertmanager)'s work, which
+this server finds by export (`alertmanager_prometheus: prometheus`
+there). Without one, alerts are only to be seen in Prometheus.
+
+The rules that come with the module (`prometheus_host_rules`), for what
+node_exporter measures:
+
+| Alert | When | Severity |
+| --- | --- | --- |
+| `TargetDown` | a target has not answered for 5 minutes | critical |
+| `DiskFull` | under 3% of a file system left, for 5 minutes | critical |
+| `DiskAlmostFull` | under 10% left, for 15 minutes | warning |
+| `OutOfInodes` | under 10% of a file system's file entries free, for 15 minutes | warning |
+| `MemoryLow` | under 10% of memory available, for 15 minutes | warning |
+| `LoadHigh` | load over twice the number of processors, for 30 minutes | warning |
+| `ClockOff` | the clock is more than half a second off, for 15 minutes | warning |
+| `Rebooted` | a host came up in the last ten minutes | info |
+
+Rules of your own are files in `/etc/prometheus/rules.d`:
+
+```yaml
+resources:
+  - file: /etc/prometheus/rules.d/shop.yaml
+    source: files/shop.rules.yaml         # source, not template: rules are full of {{ }}
+    validate: /usr/local/bin/promtool check rules %s
+    require: file[/etc/prometheus/rules.d]
+    notify: service[prometheus]
+```
+
+A host or module can bring its own to the Prometheus server by exporting
+such a file with `export: prometheus`. Only what the configuration puts
+in the directory stays there.
 
 ## Reaching its interface
 
