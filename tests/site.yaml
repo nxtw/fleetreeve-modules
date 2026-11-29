@@ -87,6 +87,9 @@ vars:
   alertmanager_prometheus: prometheus
   alertmanager_grafana: grafana
   alertmanager_external_url: https://alerts.example.com
+  alertmanager_email_to: [ops@example.com]
+  alertmanager_smtp_user: alerts@example.com
+  alertmanager_smtp_password: not-a-real-password
   alertmanager_receivers:
     - name: default
       webhook_configs:

@@ -2,6 +2,17 @@
 
 What changed in each tagged version of this repository, per module.
 
+## v0.15.0
+
+- `fleetreeve.alertmanager` 0.2.0: **alerts by mail are a matter of
+  settings.** `alertmanager_email_to` and `alertmanager_smtp_user` are
+  all it takes with Gmail, whose server is the default; server, sender,
+  encryption and whether the end of an alert is mailed can all be set.
+  The account's password is in a file of its own that only root and
+  Alertmanager read - written from `alertmanager_smtp_password`, or put
+  there by hand so that fleetreeve never sees it. Existing
+  configurations are not changed by this.
+
 ## v0.14.0
 
 - New: **`fleetreeve.alertmanager`** - Alertmanager from the project's

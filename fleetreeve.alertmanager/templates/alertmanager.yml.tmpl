@@ -1,7 +1,38 @@
 # Managed by fleetreeve (module fleetreeve.alertmanager). Changes made here are put back.
-global: {{ toJson .alertmanager_global }}
+global:
+{{- if not (or .alertmanager_global .alertmanager_email_to) }} {}{{ end }}
+{{- if .alertmanager_email_to }}
+  # Mail: the settings alertmanager_smtp_*. The password is not here but
+  # in a file only root and Alertmanager read.
+  smtp_smarthost: {{ toJson .alertmanager_smtp_host }}
+  smtp_from: {{ toJson (.alertmanager_smtp_from | default .alertmanager_smtp_user) }}
+  smtp_require_tls: {{ if .alertmanager_smtp_require_tls }}true{{ else }}false{{ end }}
+{{- if .alertmanager_smtp_user }}
+  smtp_auth_username: {{ toJson .alertmanager_smtp_user }}
+  smtp_auth_password_file: {{ toJson .alertmanager_smtp_password_file }}
+{{- end }}
+{{- end }}
+{{- range $k, $v := .alertmanager_global }}
+  {{ $k }}: {{ toJson $v }}
+{{- end }}
 route: {{ toJson .alertmanager_route }}
-receivers: {{ toJson .alertmanager_receivers }}
+receivers:
+{{- range .alertmanager_receivers }}
+{{- if and $.alertmanager_email_to (eq .name $.alertmanager_route.receiver) }}
+  - name: {{ toJson .name }}
+{{- range $k, $v := . }}{{ if and (ne $k "name") (ne $k "email_configs") }}
+    {{ $k }}: {{ toJson $v }}
+{{- end }}{{ end }}
+    email_configs:
+      - to: {{ toJson (join ", " $.alertmanager_email_to) }}
+        send_resolved: {{ if $.alertmanager_email_resolved }}true{{ else }}false{{ end }}
+{{- range (index . "email_configs") }}
+      - {{ toJson . }}
+{{- end }}
+{{- else }}
+  - {{ toJson . }}
+{{- end }}
+{{- end }}
 inhibit_rules: {{ toJson .alertmanager_inhibit_rules }}
 # Message templates of your own: files you put in this directory.
 templates: ["/etc/alertmanager/templates/*.tmpl"]

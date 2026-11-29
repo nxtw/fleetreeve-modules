@@ -28,45 +28,86 @@ it is installed; it runs as its own user.
 
 ## Where alerts go
 
-**Out of the box: nowhere.** The one receiver, `default`, has nothing in
-it, so alerts are to be seen in Alertmanager (and in Prometheus and
-Grafana) and nobody is told. Say where they should go:
+**Out of the box: nowhere.** Alerts are to be seen in Alertmanager (and
+in Prometheus and Grafana) and nobody is told, until you say who.
+
+### By mail
 
 ```yaml
-# mail
-alertmanager_global:
-  smtp_smarthost: "mail.example.com:587"
-  smtp_from: "alerts@example.com"
-  smtp_auth_username: "alerts@example.com"
-  smtp_auth_password: "..."            # from a secrets file, not plain data
-alertmanager_receivers:
-  - name: default
-    email_configs:
-      - to: "ops@example.com"
-        send_resolved: true
+alertmanager_email_to: [you@example.com]
+alertmanager_smtp_user: alerts.sender@gmail.com     # the account that sends
 ```
 
+That is all for **Gmail**, which is the server unless you name another.
+What Gmail asks of the account:
+
+1. 2-Step Verification is on (Google account, Security).
+2. An **app password** for it: <https://myaccount.google.com/apppasswords>.
+   Sixteen letters; the account's own password does not work.
+
+The password does not have to pass through fleetreeve. Put it on the
+host, in the file Alertmanager reads it from:
+
+```sh
+sudo install -m 0640 -o root -g alertmanager /dev/null /etc/alertmanager/smtp-password
+sudoedit /etc/alertmanager/smtp-password          # the app password, on one line
+```
+
+Or give it as `alertmanager_smtp_password`, from wherever you keep
+secrets, and the module writes that file. Either way the password is not
+in Alertmanager's configuration, and only root and Alertmanager read it.
+(Moving from the variable to a file by hand: the run after you drop the
+variable removes the file once, as it does with anything that leaves the
+manifest. Put it back after.)
+
+Mail is sent from the account's address, to everyone in
+`alertmanager_email_to`, when an alert starts and again when it is over.
+Gmail lets an account send some 500 mails a day; the grouping in
+`alertmanager_route` keeps alerts far below that.
+
+Another mail server is a matter of settings:
+
+| Variable | Default | |
+| --- | --- | --- |
+| `alertmanager_email_to` | `[]` | who gets the alerts; empty: no mail |
+| `alertmanager_smtp_host` | `smtp.gmail.com:587` | the mail server and its port |
+| `alertmanager_smtp_user` | | the account that sends |
+| `alertmanager_smtp_from` | the account | the sender on the mail |
+| `alertmanager_smtp_password` | | the password; empty: the file is yours |
+| `alertmanager_smtp_password_file` | `/etc/alertmanager/smtp-password` | where it is read from |
+| `alertmanager_smtp_require_tls` | `true` | refuse a connection that is not encrypted |
+| `alertmanager_email_resolved` | `true` | also mail when an alert is over |
+
+A relay on your own network that asks for no login: its address in
+`alertmanager_smtp_host`, a sender in `alertmanager_smtp_from`, and
+`alertmanager_smtp_require_tls: false` if it offers no encryption.
+
+### Anything else
+
+Chat, a pager, a webhook: receivers, written as [Alertmanager's own
+configuration](https://prometheus.io/docs/alerting/latest/configuration/)
+has them. The mail above is added to the receiver the route names.
+
 ```yaml
-# a webhook: ntfy, a chat, something of your own
 alertmanager_receivers:
   - name: default
     webhook_configs:
       - url: "https://hooks.example.com/alerts"
 ```
 
-Receivers, the route and the rest are written as [Alertmanager's own
-configuration](https://prometheus.io/docs/alerting/latest/configuration/)
-has them. The file is `/etc/alertmanager/alertmanager.yml`, readable by
-root and Alertmanager only, since it holds such passwords and addresses.
-`amtool` checks it before it replaces the one in use: a configuration
-Alertmanager would refuse fails the run and changes nothing. A change is
-read without a restart.
+The configuration is `/etc/alertmanager/alertmanager.yml`, readable by
+root and Alertmanager only, since receivers hold addresses that are
+secrets. `amtool` checks it before it replaces the one in use: a
+configuration Alertmanager would refuse fails the run and changes
+nothing. A change is read without a restart.
 
 To see that it arrives, raise an alert by hand on the host:
 
 ```sh
 amtool --alertmanager.url=http://127.0.0.1:9093 alert add Test severity=warning instance=test
 ```
+
+It is mailed within a minute, and once more when it ends five minutes later.
 
 ## Settings
 
@@ -76,7 +117,8 @@ amtool --alertmanager.url=http://127.0.0.1:9093 alert add Test severity=warning 
 | `alertmanager_external_url` | | the address people reach it by: where the links in notifications point |
 | `alertmanager_prometheus` | | a tag (`prometheus`): offer it to the Prometheus that collects it |
 | `alertmanager_grafana` | | a tag (`grafana`): offer it to Grafana as a data source |
-| `alertmanager_receivers` | one, empty | where alerts go |
+| `alertmanager_email_to`, `alertmanager_smtp_*` | | mail, see above |
+| `alertmanager_receivers` | one, empty | where else alerts go |
 | `alertmanager_route` | everything to `default`, grouped by alert and host, repeated every 4 hours | which alerts go where, how often |
 | `alertmanager_inhibit_rules` | a critical alert quiets the warnings of the same host | |
 | `alertmanager_global` | `{}` | settings for all receivers |

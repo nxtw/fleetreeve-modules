@@ -1,5 +1,5 @@
 name: fleetreeve.alertmanager
-version: 0.1.0
+version: 0.2.0
 description: Alertmanager - from the project's own release; it takes Prometheus's alerts, groups them and sends them where you say.
 
 # Defaults; a project's data overrides them. See README.md.
@@ -14,8 +14,22 @@ vars:
   alertmanager_prometheus: ""        # a tag: offer this Alertmanager to the Prometheus that collects it ("prometheus")
   alertmanager_grafana: ""           # a tag: offer it as a data source to the Grafana that collects it ("grafana")
 
-  # Where alerts go. A receiver without anything in it sends nothing:
-  # alerts are then to be seen in Alertmanager, and nowhere else.
+  # --- Alerts by mail ------------------------------------------------------
+  # Addresses here are all it takes to have alerts mailed. The server is
+  # Gmail's unless you say otherwise; see README.md for what Gmail asks.
+  alertmanager_email_to: []          # who gets the alerts; empty: no mail
+  alertmanager_smtp_host: "smtp.gmail.com:587"   # the mail server and its port
+  alertmanager_smtp_user: ""         # the account that sends: for Gmail, its address
+  alertmanager_smtp_from: ""         # the sender on the mail; empty: the account
+  alertmanager_smtp_password: ""     # its password (for Gmail an app password). Empty: you put it in the file below yourself
+  alertmanager_smtp_password_file: /etc/alertmanager/smtp-password
+  alertmanager_smtp_require_tls: true   # refuse to send over a connection that is not encrypted
+  alertmanager_email_resolved: true  # also mail when an alert is over
+
+  # --- Other receivers -----------------------------------------------------
+  # Where alerts go, as Alertmanager writes it. The mail above is added to
+  # the receiver the route names. A receiver without anything in it sends
+  # nothing: alerts are then to be seen in Alertmanager, and nowhere else.
   alertmanager_receivers:
     - name: default
   alertmanager_route:                # which alerts go to which receiver, and how often

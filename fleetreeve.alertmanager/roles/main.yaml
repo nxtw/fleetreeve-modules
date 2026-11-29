@@ -51,6 +51,26 @@ resources:
     notify: exec[fleetreeve.alertmanager restarts for new binaries]
     when: defined(print("alertmanager_checksums.", facts.arch))
 
+  # --- The mail account's password -----------------------------------------
+  # In a file of its own that only root and Alertmanager read, so that it
+  # is not in the configuration. Given in data, it is written here; not
+  # given, the file is yours to make, and fleetreeve never sees the password.
+  - file: "{{ .alertmanager_smtp_password_file }}"
+    content: "{{ .alertmanager_smtp_password }}"
+    mode: 0640
+    owner: root
+    group: alertmanager
+    sensitive: true
+    require:
+      - file[/etc/alertmanager]
+      - user[alertmanager]
+    when: alertmanager_email_to and alertmanager_smtp_password
+
+  - exec: fleetreeve.alertmanager has no mail account
+    command: 'echo "alertmanager_email_to is set, so alerts are to be mailed, but alertmanager_smtp_user is empty: say which account sends (for Gmail, its address)" >&2; exit 1'
+    unless: "false"
+    when: alertmanager_email_to and not alertmanager_smtp_user and alertmanager_smtp_require_tls
+
   # --- Configuration -------------------------------------------------------
   # It can hold what must stay private - a mail password, the address of a
   # chat's webhook - so only root and Alertmanager read it. amtool reads
