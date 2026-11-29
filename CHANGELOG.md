@@ -2,6 +2,19 @@
 
 What changed in each tagged version of this repository, per module.
 
+## v0.10.1
+
+- `fleetreeve.mail` 0.2.0: **the relay now has to prove who it is.** The
+  default for `mail_relay_tls` is the new `verify`: only over TLS, to a
+  relay with a certificate for its name from an authority the host
+  trusts. With 0.1.0's default, `encrypt`, any certificate was accepted,
+  so someone able to answer in the relay's place could have received the
+  mail and the relay's login. A login is now never sent over a connection
+  that is not encrypted, and `none` together with a login is refused.
+  *If you applied 0.1.0:* nothing to do for a relay with a proper
+  certificate; for one with a certificate of your own making, set
+  `mail_relay_tls: encrypt` knowingly.
+
 ## v0.10.0
 
 Five more modules:

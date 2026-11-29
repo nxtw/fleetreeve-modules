@@ -6,6 +6,18 @@ resources:
     unless: "false"
     when: not mail_relay
 
+  - exec: fleetreeve.mail - mail_relay_tls must be verify, encrypt, may or none
+    command: 'echo "mail_relay_tls must be verify, encrypt, may or none, not {{ .mail_relay_tls }}" >&2; exit 1'
+    unless: "false"
+    when: mail_relay_tls != "verify" and mail_relay_tls != "encrypt" and mail_relay_tls != "may" and mail_relay_tls != "none"
+
+  # A password sent over a connection that is not encrypted is a password
+  # given away.
+  - exec: fleetreeve.mail does not send a login without encryption
+    command: 'echo "mail_relay_user is set and mail_relay_tls is none: the password would cross the network in the clear. Use verify (or encrypt), or leave the login out" >&2; exit 1'
+    unless: "false"
+    when: mail_relay_user and mail_relay_tls == "none"
+
   - package: postfix
 
   # For a relay that wants a login.
@@ -38,8 +50,18 @@ resources:
     notify: service[postfix]
     when: mail_domain
 
+  # verify is Postfix's "secure": the relay must show a certificate, from
+  # an authority this host trusts, for the name in mail_relay. With
+  # encrypt any certificate will do, which keeps out who only listens,
+  # not who answers in the relay's place.
   - fleetreeve.mail.setting: smtp_tls_security_level
-    value: "{{ .mail_relay_tls }}"
+    value: '{{ if eq .mail_relay_tls "verify" }}secure{{ else }}{{ .mail_relay_tls }}{{ end }}'
+    require: package[postfix]
+    notify: service[postfix]
+
+  # The authorities this host trusts: the system's own list.
+  - fleetreeve.mail.setting: smtp_tls_CAfile
+    value: '{{ if eq .facts.os.family "debian" }}/etc/ssl/certs/ca-certificates.crt{{ else }}/etc/pki/tls/certs/ca-bundle.crt{{ end }}'
     require: package[postfix]
     notify: service[postfix]
 
@@ -68,9 +90,15 @@ resources:
     require: package[postfix]
     notify: service[postfix]
 
-  # A login is only ever sent as itself: never anonymously, and with a
-  # relay that must be encrypted never in the clear.
+  # A login is never sent over a connection that is not encrypted
+  # (noplaintext): if the relay offers no TLS, there is no login, and
+  # the mail waits. Over TLS a password is fine.
   - fleetreeve.mail.setting: smtp_sasl_security_options
+    value: "noanonymous, noplaintext"
+    require: package[postfix]
+    notify: service[postfix]
+
+  - fleetreeve.mail.setting: smtp_sasl_tls_security_options
     value: noanonymous
     require: package[postfix]
     notify: service[postfix]

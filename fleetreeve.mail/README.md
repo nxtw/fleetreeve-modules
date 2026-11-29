@@ -32,12 +32,26 @@ mail_root_to: ops@example.com
 | --- | --- | --- |
 | `mail_relay` | required | your mail server or provider |
 | `mail_relay_port` | `587` | |
-| `mail_relay_tls` | `encrypt` | `encrypt`: only over TLS, or not at all. `may`: TLS when the relay offers it. `none`: never |
+| `mail_relay_tls` | `verify` | how the connection to the relay is protected; see below |
 | `mail_relay_user` | | a login at the relay, if it wants one |
 | `mail_relay_password` | | its password. Kept on the host in a file only root can read, and never shown |
 | `mail_domain` | the host's own | the domain mail is sent from: `root` becomes `root@<this>` |
 | `mail_root_to` | | where mail for root goes |
 | `mail_aliases` | `{}` | other local names and where their mail goes, as `name: address` |
+
+## The connection to the relay
+
+| `mail_relay_tls` | |
+| --- | --- |
+| `verify` | Only over TLS, and only to a relay that shows a certificate for the name in `mail_relay`, issued by an authority the host trusts. Nobody can read the mail on the way, and nobody can answer in the relay's place. The default, and what a provider's relay needs |
+| `encrypt` | Only over TLS, with whatever certificate the relay shows. Keeps out someone who only listens, not someone who can answer in the relay's place - who would then get the mail, and the login. For a relay of your own with a certificate nobody else signed |
+| `may` | TLS when the relay offers it, otherwise in the clear |
+| `none` | Never TLS. Refused together with a login |
+
+A login is only ever sent over an encrypted connection: where there is
+none, the mail waits in the queue instead. With `verify`, give
+`mail_relay` as the name the relay's certificate is for, not as an
+address.
 
 ## Things to know
 
@@ -46,9 +60,6 @@ mail_root_to: ops@example.com
   nobody.
 - Postfix listens on the host itself only: nothing outside can hand it
   mail, and it is not a relay for others.
-- With `encrypt`, mail waits in the queue rather than going out
-  unencrypted when the relay offers no TLS. A login is never sent to a
-  relay that does not encrypt, unless you set `none` or `may` yourself.
 - Many relays only accept mail from a sender they know. `mail_domain`
   should then be a domain the relay lets this login send for.
 - Names are rewritten as the mail leaves, not through `/etc/aliases`:
