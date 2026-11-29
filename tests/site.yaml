@@ -171,6 +171,10 @@ resources:
     require: service[firewalld]
     when: facts.os.family == "redhat"
 
+  - fleetreeve.firewalld.port: 9100/tcp
+    source: "192.0.2.10, 2001:db8::/32"
+    optional: true
+
   - fleetreeve.firewalld.port: 9000/udp
     ensure: closed
     zone: public

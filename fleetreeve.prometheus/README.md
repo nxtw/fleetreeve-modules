@@ -158,7 +158,8 @@ prometheus_listen: ":9090"
 ```
 
 and limit who gets there: a firewall rule for the addresses that need it
-(`fleetreeve.firewalld.port`, `fleetreeve.ufw.port` with `from`), or a
+(`fleetreeve.firewalld.port` with `source`, `fleetreeve.ufw.port` with
+`from`), or a
 proxy in front that asks for a login. On a host without a firewall,
 `:9090` is open to everyone who can reach the host.
 
@@ -168,8 +169,10 @@ proxy in front that asks for a login. On a host without a firewall,
   listen on the network (`node_exporter_listen: ":9100"`, its default),
   and a firewall on the host must let the Prometheus server in on that
   port - for that server only, since the measurements have no login:
-  `fleetreeve.firewalld.port`, or `fleetreeve.ufw.port` with `from`. This
-  module does neither for you.
+  `fleetreeve.firewalld.port` with `source`, or `fleetreeve.ufw.port`
+  with `from`. This module does neither for you; the README of
+  [`fleetreeve.node_exporter`](../fleetreeve.node_exporter) shows the
+  three lines it takes.
 - A host is addressed by its `address` in the inventory if it has one,
   and by its name otherwise. The Prometheus server must be able to
   resolve and reach that.

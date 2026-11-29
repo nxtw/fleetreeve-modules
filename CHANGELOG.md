@@ -2,6 +2,18 @@
 
 What changed in each tagged version of this repository, per module.
 
+## v0.16.0
+
+- `fleetreeve.firewalld` 0.2.0: **a port for some addresses only.**
+  `fleetreeve.firewalld.port` takes `source` - an address or network, or
+  several - and then lets in those and nobody else. The addresses named
+  are kept to: one that is taken off the list, or changed, is shut out
+  again. With `optional: true` the resource does nothing on a host where
+  firewalld is not running, for a rule that should hold wherever
+  firewalld is in use. A port without `source` works as before.
+- `fleetreeve.node_exporter`, `fleetreeve.prometheus`: the READMEs show
+  how to let only the Prometheus server reach a host's measurements.
+
 ## v0.15.0
 
 - `fleetreeve.alertmanager` 0.2.0: **alerts by mail are a matter of

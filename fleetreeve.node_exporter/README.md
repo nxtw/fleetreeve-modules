@@ -47,6 +47,23 @@ the port it listens on. Nothing changes on the host itself; it still has
 to listen where the Prometheus server can reach it, and let it through
 its firewall.
 
+**The firewall.** The measurements have no login, so let the Prometheus
+server in and nobody else. With firewalld, add the module
+[`fleetreeve.firewalld`](../fleetreeve.firewalld) to the project (its
+type is all that is used; firewalld is not installed by this) and say, in
+your manifest:
+
+```yaml
+resources:
+  - fleetreeve.firewalld.port: 9100/tcp
+    source: "{{ .prometheus_server_address }}"   # a variable of your own, with the server's address
+    optional: true                               # nothing happens where firewalld is not running
+```
+
+With ufw it is `fleetreeve.ufw.port` with `from`. This module does not do
+it for you because a module cannot use another module's type without
+every project then needing that module.
+
 ## Another version
 
 Set the version and its checksums together. The checksums are in
