@@ -80,7 +80,11 @@ vars:
   mail_domain: example.com
   mail_root_to: ops@example.com
   mail_aliases: {backup: ops@example.com}
-  node_exporter_listen: "127.0.0.1:9100"
+  node_exporter_listen: ":9100"
+  node_exporter_export: prometheus
+  prometheus_retention: 30d
+  prometheus_scrape_configs:
+    - {job_name: blackbox, static_configs: [{targets: ["localhost:9115"]}]}
   node_exporter_flags: ["--collector.systemd"]
 
   postgresql_settings: {listen_addresses: "*", max_connections: 200, password_encryption: scram-sha-256}
@@ -139,6 +143,7 @@ include:
   - module: fleetreeve.fail2ban
   - module: fleetreeve.mail
   - module: fleetreeve.node_exporter
+  - module: fleetreeve.prometheus
   - module: fleetreeve.postgresql
   - module: fleetreeve.backup
   - module: fleetreeve.acme
@@ -235,3 +240,9 @@ resources:
     domains: [api.example.com]
     email: ops@example.com
     require: package[certbot]
+
+  - fleetreeve.prometheus.target: "myapp-{{ .host.name }}"
+    targets: ["{{ .host.name }}:8080"]
+    job: myapp
+    labels: {tier: test}
+    export: prometheus

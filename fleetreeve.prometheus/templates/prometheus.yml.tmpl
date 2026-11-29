@@ -1,0 +1,20 @@
+# Managed by fleetreeve (module fleetreeve.prometheus). Changes made here are put back.
+global:
+  scrape_interval: {{ .prometheus_scrape_interval }}
+
+scrape_configs:
+  # Prometheus itself.
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:{{ index (split ":" .prometheus_listen) (sub (len (split ":" .prometheus_listen)) 1) }}"]
+
+  # What hosts exported: one file per target in the directory below, put
+  # there by fleetreeve as hosts come and go. Prometheus reads the
+  # directory again whenever it changes; a target's own `job` label says
+  # what it is.
+  - job_name: exported
+    file_sd_configs:
+      - files: ["{{ .prometheus_targets_dir }}/*.yaml"]
+{{ range .prometheus_scrape_configs }}
+  - {{ toJson . }}
+{{ end }}

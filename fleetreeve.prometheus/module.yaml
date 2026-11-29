@@ -1,0 +1,19 @@
+name: fleetreeve.prometheus
+version: 0.1.0
+description: Prometheus - the server, from the project's own release, with its targets collected from what hosts export.
+
+# Defaults; a project's data overrides them. See README.md.
+# Needs fleetreeve 0.1.6 or newer: its targets are exported resources.
+vars:
+  prometheus_version: "3.16.0"
+  prometheus_checksums:              # SHA-256 of that version's archives, as its release publishes them
+    amd64: 68727009472a2c02e1ff7f062fd5b3e637285bffc8fc2d340c76fb449d6e0f34
+    arm64: fd8571b8162f4020232d886f17340bcf92e1722985ae3b4c1d096157826c0fbe
+  prometheus_listen: ":9090"         # address and port of its interface; "127.0.0.1:9090" for this host only
+  prometheus_retention: 15d          # how long measurements are kept
+  prometheus_scrape_interval: 30s    # how often targets are asked
+  prometheus_tag: prometheus         # the tag of the exported targets this server takes in
+  prometheus_targets_dir: /etc/prometheus/targets.d   # where they land; exporters must use the same
+  prometheus_scrape_configs: []      # further scrape configurations, as Prometheus writes them
+  prometheus_flags: []               # further flags for the server
+  prometheus_url: https://github.com/prometheus/prometheus/releases/download   # or a mirror of it

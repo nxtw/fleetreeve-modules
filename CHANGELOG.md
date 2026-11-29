@@ -2,6 +2,18 @@
 
 What changed in each tagged version of this repository, per module.
 
+## v0.12.0
+
+- New module `fleetreeve.prometheus` 0.1.0: the Prometheus server from the
+  project's release, verified by checksum, with its configuration
+  checked by `promtool` - and its targets collected from what hosts
+  export, so that no list of hosts is kept by hand. With the type
+  `fleetreeve.prometheus.target` for targets of your own. Needs fleetreeve
+  0.1.6.
+- `fleetreeve.node_exporter` 0.2.0: `node_exporter_export: prometheus`
+  offers each host as a target to the Prometheus server. Off by default;
+  nothing changes for hosts that do not set it.
+
 ## v0.11.1
 
 - `fleetreeve.postgresql` 0.1.1: **`pg_hba.conf` is now edited as the

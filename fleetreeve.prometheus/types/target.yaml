@@ -1,0 +1,25 @@
+# Used as, on the host that has something to measure:
+#   - fleetreeve.prometheus.target: "myapp-{{ .host.name }}"
+#     targets: ["{{ .host.name }}:8080"]
+#     job: myapp
+#     export: prometheus
+description: Something for Prometheus to scrape - a file in its targets directory. Meant to be exported by the host that has it, and collected by the Prometheus server.
+params:
+  targets: {type: list, required: true, description: "Addresses to scrape, as host:port."}
+  job: {default: "", description: "What kind of thing this is: the job label of its measurements. The title when empty."}
+  labels: {type: map, default: {}, description: "Further labels for everything scraped from these targets."}
+  dir: {default: "", description: "The Prometheus server's targets directory; prometheus_targets_dir when empty."}
+
+resources:
+  - file: '{{ .dir | default .prometheus_targets_dir }}/{{ .title }}.yaml'
+    content: |
+      # Managed by fleetreeve (fleetreeve.prometheus.target).
+      - targets: {{ toJson .targets }}
+        labels:
+          job: {{ toJson (.job | default .title) }}
+      {{- range $name, $value := .labels }}
+          {{ $name }}: {{ toJson (print $value) }}
+      {{- end }}
+    mode: 0644
+    owner: root
+    group: root

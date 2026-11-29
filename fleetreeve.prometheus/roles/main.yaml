@@ -1,0 +1,103 @@
+# Prometheus: a user of its own, the binaries from the project's release,
+# its configuration, the targets hosts exported, a service.
+resources:
+  - exec: 'fleetreeve.prometheus has no checksum for {{ .facts.arch }}'
+    command: 'echo "prometheus_checksums has no entry for {{ .facts.arch }}: add the SHA-256 of prometheus-{{ .prometheus_version }}.linux-{{ .facts.arch }}.tar.gz" >&2; exit 1'
+    unless: "false"
+    when: not defined(print("prometheus_checksums.", facts.arch))
+
+  - user: prometheus
+    system: true
+    shell: /usr/sbin/nologin
+    home: /var/lib/prometheus
+    create_home: false
+    comment: Prometheus
+
+  - file: /var/lib/prometheus
+    ensure: directory
+    mode: 0750
+    owner: prometheus
+    group: prometheus
+    require: user[prometheus]
+
+  - file: /etc/prometheus
+    ensure: directory
+    mode: 0755
+
+  # The archive is fetched, checked against the checksum in this module's
+  # variables, and only then unpacked.
+  - exec: fleetreeve.prometheus installs the binaries
+    command: |
+      set -e
+      v="{{ .prometheus_version }}"; a="{{ .facts.arch }}"
+      f="prometheus-$v.linux-$a.tar.gz"; u="{{ .prometheus_url }}/v$v/$f"
+      t=$(mktemp -d); trap 'rm -rf "$t"' EXIT
+      if command -v curl >/dev/null 2>&1; then curl -fsSL -o "$t/$f" "$u"; else wget -q -O "$t/$f" "$u"; fi
+      echo "{{ get (print "prometheus_checksums." .facts.arch) "none" }}  $t/$f" | sha256sum -c - >/dev/null || { echo "$f does not match its checksum: not installed" >&2; exit 1; }
+      tar -xzf "$t/$f" -C "$t"
+      for b in prometheus promtool; do
+          install -m 0755 -o root -g root "$t/prometheus-$v.linux-$a/$b" "/usr/local/bin/$b.new"
+          mv -f "/usr/local/bin/$b.new" "/usr/local/bin/$b"
+      done
+    unless: '/usr/local/bin/prometheus --version 2>&1 | grep -q "version {{ .prometheus_version }} " && test -x /usr/local/bin/promtool'
+    timeout: 900
+    notify: exec[fleetreeve.prometheus restarts for new binaries]
+    when: defined(print("prometheus_checksums.", facts.arch))
+
+  # --- Targets -------------------------------------------------------------
+  # One file per target. Only what this configuration puts there stays:
+  # the target of a host that is gone goes with it.
+  - file: "{{ .prometheus_targets_dir }}"
+    ensure: directory
+    mode: 0755
+    purge: true
+    require: file[/etc/prometheus]
+
+  # What hosts exported for a Prometheus server (see README.md): files,
+  # and uses of this module's own target type.
+  - collect: [file, fleetreeve.prometheus.target]
+    tag: "{{ .prometheus_tag }}"
+    require: "file[{{ .prometheus_targets_dir }}]"
+
+  # --- Configuration -------------------------------------------------------
+  # promtool reads the new file before it replaces the old one.
+  - file: /etc/prometheus/prometheus.yml
+    template: ../templates/prometheus.yml.tmpl
+    mode: 0644
+    owner: root
+    group: root
+    validate: /usr/local/bin/promtool check config %s
+    require:
+      - file[/etc/prometheus]
+      - exec[fleetreeve.prometheus installs the binaries]
+    notify: service[prometheus]
+
+  - file: /etc/systemd/system/prometheus.service
+    template: ../templates/prometheus.service.tmpl
+    mode: 0644
+    owner: root
+    group: root
+    notify:
+      - exec[fleetreeve.prometheus has systemd read the unit]
+      - exec[fleetreeve.prometheus restarts for new binaries]
+
+  - exec: fleetreeve.prometheus has systemd read the unit
+    command: systemctl daemon-reload
+    refreshonly: true
+
+  # A reload re-reads the configuration; new binaries or new flags need
+  # the process itself to start again.
+  - service: prometheus
+    ensure: running
+    enabled: true
+    reload: true
+    require:
+      - file[/var/lib/prometheus]
+      - file[/etc/prometheus/prometheus.yml]
+      - file[/etc/systemd/system/prometheus.service]
+      - exec[fleetreeve.prometheus has systemd read the unit]
+
+  - exec: fleetreeve.prometheus restarts for new binaries
+    command: systemctl try-restart prometheus
+    refreshonly: true
+    require: service[prometheus]

@@ -1,0 +1,134 @@
+# fleetreeve.prometheus
+
+[Prometheus](https://prometheus.io): the server that collects and keeps
+measurements. Installed from the project's own release, verified by
+checksum, run as a user of its own - and **told what to scrape by the
+hosts themselves**: each host exports itself as a target, and the
+Prometheus server collects them. Add a host, and it is monitored; remove
+one, and it is gone from the list. For any Linux with systemd, on amd64
+or arm64.
+
+**It needs fleetreeve 0.1.6 or newer**, for
+[exported resources](https://github.com/nxtw/fleetreeve/blob/main/docs/exported-resources.md).
+
+```yaml
+# site.yaml
+include:
+  - module: fleetreeve.node_exporter           # on every host: its measurements ...
+  - module: fleetreeve.prometheus              # ... and on one, the server
+    when: host.groups has "monitoring"
+```
+
+```yaml
+# data/common.yaml
+node_exporter_export: prometheus               # every host offers itself as a target
+```
+
+That is all. After the hosts have run once and the Prometheus server
+after them, `http://<server>:9090/targets` lists every host.
+
+| | |
+| --- | --- |
+| role `main` | the user `prometheus`, the binaries in `/usr/local/bin`, `/etc/prometheus/prometheus.yml`, the targets hosts exported, the service running and enabled |
+| type `fleetreeve.prometheus.target` | something to scrape, titled by a name of your choosing: for a host to export |
+
+## Variables
+
+| | default | |
+| --- | --- | --- |
+| `prometheus_version` | `3.16.0` | the release to install |
+| `prometheus_checksums` | those of 3.16.0 | the SHA-256 of that release's archives, per architecture |
+| `prometheus_listen` | `:9090` | address and port of its interface |
+| `prometheus_retention` | `15d` | how long measurements are kept |
+| `prometheus_scrape_interval` | `30s` | how often targets are asked |
+| `prometheus_tag` | `prometheus` | the tag of the exported targets this server takes in |
+| `prometheus_targets_dir` | `/etc/prometheus/targets.d` | where they land. Exporting hosts must name the same directory |
+| `prometheus_scrape_configs` | `[]` | further scrape configurations, written as Prometheus documents them |
+| `prometheus_flags` | `[]` | further flags for the server |
+| `prometheus_url` | the project's releases on GitHub | a mirror of them |
+
+## How targets get there
+
+Prometheus is configured to read every file in its targets directory, and
+fleetreeve puts the files there:
+
+1. A host with something to measure **exports** a target. With
+   [`fleetreeve.node_exporter`](../fleetreeve.node_exporter) that is one
+   setting, `node_exporter_export: prometheus`. Nothing is written on
+   that host.
+2. The Prometheus server **collects** everything exported with its tag
+   (`prometheus_tag`), and each target becomes a file in
+   `/etc/prometheus/targets.d`.
+3. Prometheus notices the directory changed and starts scraping. No
+   restart, no reload.
+
+A new host is therefore scraped after it has run once and the server has
+run after it: within the hour, with hosts running every half hour.
+
+When a host leaves the inventory its export is gone at once, and at the
+server's next run its file is removed: the directory holds only what
+fleetreeve puts there, so a file added by hand does not stay either.
+
+## Targets of your own
+
+Anything that serves measurements can be exported with the type, from the
+role that sets it up:
+
+```yaml
+resources:
+  - fleetreeve.prometheus.target: "myapp-{{ .host.name }}"
+    targets: ["{{ .host.name }}:8080"]
+    job: myapp
+    labels: {tier: production}
+    export: prometheus
+```
+
+| | default | |
+| --- | --- | --- |
+| `targets` | required | addresses to scrape, as `host:port` |
+| `job` | the title | what kind of thing this is: the `job` label of its measurements |
+| `labels` | `{}` | further labels |
+| `dir` | `prometheus_targets_dir` | the server's targets directory |
+
+Put `{{ .host.name }}` in the title: two hosts exporting the same title
+cannot both be collected. And build targets from the inventory, not from
+facts; an exported resource does not see facts unless told to, for the
+reason the page linked above gives.
+
+Several Prometheus servers can each take their own share: give them
+different `prometheus_tag`s and export with the one you mean.
+
+## Things to know
+
+- **The server has to reach what it scrapes.** `node_exporter` must
+  listen on the network (`node_exporter_listen: ":9100"`, its default),
+  and a firewall on the host must let the Prometheus server in on that
+  port - for that server only, since the measurements have no login:
+  `fleetreeve.firewalld.port`, or `fleetreeve.ufw.port` with `from`. This
+  module does neither for you.
+- **Prometheus's own interface has no login either.** Whoever reaches
+  port 9090 can read everything and, with some flags, more. Keep it on a
+  network you trust, set `prometheus_listen: "127.0.0.1:9090"` and put a
+  proxy with a login in front, or close the port in the firewall.
+- A host is addressed by its `address` in the inventory if it has one,
+  and by its name otherwise. The Prometheus server must be able to
+  resolve and reach that.
+- `prometheus.yml` is checked by `promtool` before it replaces the old
+  one; a mistake fails the run and leaves the running configuration
+  alone. A change is read without restarting Prometheus.
+- For another version, set `prometheus_version` and
+  `prometheus_checksums` together; the checksums are in `sha256sums.txt`
+  of the [release](https://github.com/prometheus/prometheus/releases).
+  An archive that does not match is not unpacked.
+- Measurements are in `/var/lib/prometheus`. They are not backed up, and
+  for most uses need not be.
+- No alerting and no dashboards: Alertmanager and Grafana are programs
+  of their own. `prometheus_scrape_configs` and `prometheus_flags` are
+  there for what this module does not cover.
+
+Tested with three CentOS Stream 9 containers: two hosts exporting
+themselves and a target of the type, and a third running Prometheus,
+which then scraped all three; a changed setting read without a restart,
+a refused configuration, a host leaving the inventory, and a file put in
+the targets directory by hand. Not tried on Debian, though nothing in it
+is specific to a distribution, and not on a real host.

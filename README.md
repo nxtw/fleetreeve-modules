@@ -19,7 +19,8 @@ itself.
 | [`fleetreeve.logrotate`](fleetreeve.logrotate) | log rotation, and rules for your own log files as resources | `main` | `fleetreeve.logrotate.rule` |
 | [`fleetreeve.fail2ban`](fleetreeve.fail2ban) | fail2ban: addresses that keep failing to log in are shut out for a while | `main` | |
 | [`fleetreeve.mail`](fleetreeve.mail) | outgoing mail: everything a host sends goes to your relay, and root's mail to you | `main` | |
-| [`fleetreeve.node_exporter`](fleetreeve.node_exporter) | Prometheus node_exporter, from the project's release, verified | `main` | |
+| [`fleetreeve.node_exporter`](fleetreeve.node_exporter) | Prometheus node_exporter, from the project's release, verified; can offer each host as a target | `main` | |
+| [`fleetreeve.prometheus`](fleetreeve.prometheus) | Prometheus itself, with its targets collected from what hosts export | `main` | `fleetreeve.prometheus.target` |
 | [`fleetreeve.sshd`](fleetreeve.sshd) | the OpenSSH server, hardened with a drop-in that is checked before it goes live | `main` | `fleetreeve.sshd.config` |
 | [`fleetreeve.accounts`](fleetreeve.accounts) | people's accounts, with their SSH keys and sudo rights, from data | `main` | `fleetreeve.accounts.user`, `.authorized_keys` |
 | [`fleetreeve.selinux`](fleetreeve.selinux) | SELinux booleans, port labels and file contexts as resources of their own | `main` | `fleetreeve.selinux.boolean`, `.port`, `.fcontext` |
@@ -30,8 +31,8 @@ itself.
 | [`fleetreeve.homeassistant`](fleetreeve.homeassistant) | Home Assistant as a container, with its version, devices, `configuration.yaml` and secrets from data (needs `fleetreeve.docker`) | `main` | |
 | [`fleetreeve.gitlab_runner`](fleetreeve.gitlab_runner) | GitLab Runner from GitLab's own repository, with its runners configured from data (Red Hat family) | `main` | `fleetreeve.gitlab_runner.runner` |
 
-The modules need fleetreeve 0.1.4 or newer; with an older one, use `v0.6.0`
-of this repository.
+The modules need fleetreeve 0.1.6 or newer. With 0.1.4 or 0.1.5 use
+`v0.11.1` of this repository, and with anything older `v0.6.0`.
 
 Each module's own README says what its roles do, which variables they
 read and which parameters its types take.
@@ -42,7 +43,7 @@ In your project directory (the one with your `site.yaml`), add the module
 you want, at a released version:
 
 ```sh
-fleetreeve module add https://github.com/nxtw/fleetreeve-modules.git -path fleetreeve.nginx -version v0.11.1
+fleetreeve module add https://github.com/nxtw/fleetreeve-modules.git -path fleetreeve.nginx -version v0.12.0
 ```
 
 `-path` names the module inside this repository; `-version` is one of its
@@ -82,7 +83,7 @@ changed and whether you have to change anything.
 
 ## Versions
 
-The repository is tagged as a whole: `v0.11.1` is one state of all modules.
+The repository is tagged as a whole: `v0.12.0` is one state of all modules.
 Each module also carries its own `version:` in `module.yaml`, which only
 goes up when that module changes. Versions follow semantic versioning: a
 new major version when a project has to change something to keep working,
