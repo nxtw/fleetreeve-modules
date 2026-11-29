@@ -28,38 +28,68 @@ if ! ready; then
 fi
 
 file=$(sql -c "show hba_file")
-begin="# >>> managed by fleetreeve (fleetreeve.postgresql.access): changes made in this block are put back"
-end="# <<< managed by fleetreeve"
 want=$(printf '%s\n' "$rules" | sed '/^[[:space:]]*$/d')
-have() { sed -n "/^# >>> managed by fleetreeve/,/^# <<< managed by fleetreeve/p" "$file" | sed '1d;$d'; }
+
+command -v setsid >/dev/null 2>&1 || { echo "setsid is not installed (package util-linux)" >&2; exit 1; }
+
+# pg_hba.conf is in a directory that belongs to the postgres user, who
+# can put a symbolic link anywhere in it. Root must therefore not read
+# or write there by name: a link named like the copy made below would
+# have root overwrite whatever it points to. Everything that touches the
+# file runs as postgres itself - whose file it is - with nothing of
+# root's: an empty environment and no terminal. The path arrives as $1.
+as_postgres() {
+    setsid -w env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C \
+        runuser -u postgres -- /bin/sh -c "$1" sh "$file"
+}
+
+# The lines between the markers, as they stand in the file.
+have() {
+    as_postgres 'sed -n "/^# >>> managed by fleetreeve/,/^# <<< managed by fleetreeve/p" "$1" | sed "1d;\$d"' </dev/null
+}
 
 case $1 in
 check)
-    if [ "$(have)" != "$want" ]; then
-        echo "access rules: $(have | grep -c . || true) -> $(printf '%s\n' "$want" | grep -c . || true) line(s)"
+    now=$(have)
+    if [ "$now" != "$want" ]; then
+        echo "access rules: $(printf '%s\n' "$now" | grep -c . || true) -> $(printf '%s\n' "$want" | grep -c . || true) line(s)"
     fi
     ;;
 apply)
-    tmp=$(mktemp "$file.fleetreeve-XXXXXX")
-    trap 'rm -f "$tmp"' EXIT
-    { printf '%s\n' "$begin"; [ -z "$want" ] || printf '%s\n' "$want"; printf '%s\n' "$end"
-      sed "/^# >>> managed by fleetreeve/,/^# <<< managed by fleetreeve/d" "$file"; } > "$tmp"
-    chown --reference="$file" "$tmp"; chmod --reference="$file" "$tmp"
-    if command -v restorecon >/dev/null 2>&1; then restorecon "$tmp" 2>/dev/null || true; fi
-    cp -p "$file" "$file.before-fleetreeve"
-    mv -f "$tmp" "$file"
-    trap - EXIT
+    # The new block arrives on standard input; the rest of the file is
+    # kept as it is. A copy of the old file stays next to it until
+    # PostgreSQL has accepted the new one.
+    # shellcheck disable=SC2016  # expanded by the shell that runs as postgres
+    { [ -z "$want" ] || printf '%s\n' "$want"; } | as_postgres '
+        set -e
+        umask 077
+        tmp=$(mktemp "$1.fleetreeve-XXXXXX")
+        {
+            echo "# >>> managed by fleetreeve (fleetreeve.postgresql.access): changes made in this block are put back"
+            cat
+            echo "# <<< managed by fleetreeve"
+            sed "/^# >>> managed by fleetreeve/,/^# <<< managed by fleetreeve/d" "$1"
+        } > "$tmp"
+        chmod --reference="$1" "$tmp"
+        old=$(mktemp "$1.before-fleetreeve-XXXXXX")
+        cat "$1" > "$old"
+        mv -f "$tmp" "$1"
+        rm -f "$1.before-fleetreeve"
+        mv -f "$old" "$1.before-fleetreeve"
+    '
     sql -c "select pg_reload_conf()" >/dev/null
     # PostgreSQL reads the file and says which lines it could not use. With
     # one of those the old file goes back, so nobody is shut out by a slip.
     bad=$(sql -c "select line_number || ': ' || error from pg_hba_file_rules where error is not null")
     if [ -n "$bad" ]; then
-        mv -f "$file.before-fleetreeve" "$file"
+        # shellcheck disable=SC2016
+        as_postgres 'set -e; tmp=$(mktemp "$1.fleetreeve-XXXXXX"); cat "$1.before-fleetreeve" > "$tmp"; chmod --reference="$1" "$tmp"; mv -f "$tmp" "$1"; rm -f "$1.before-fleetreeve"' </dev/null
         sql -c "select pg_reload_conf()" >/dev/null
         echo "PostgreSQL refuses the rules, and the file is as it was: $bad" >&2
         exit 1
     fi
-    rm -f "$file.before-fleetreeve"
+    # shellcheck disable=SC2016
+    as_postgres 'rm -f "$1.before-fleetreeve"' </dev/null
     ;;
 *) echo "unknown operation: $1" >&2; exit 2 ;;
 esac

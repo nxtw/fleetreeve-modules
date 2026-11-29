@@ -86,6 +86,9 @@ setting made here wins over one in that file.
 `pg_hba.conf`. PostgreSQL uses the first line that fits a connection, so
 these come before the distribution's own lines, which stay below.
 
+- The file is edited by a process running as the `postgres` user, whose
+  file it is, not by root: its directory belongs to that user, and root
+  writing there by name could be pointed elsewhere with a link.
 - After writing the file PostgreSQL is asked whether it can use every
   line. If not, the file is put back as it was and the run fails with
   the line in question: a slip does not lock anyone out.

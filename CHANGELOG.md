@@ -2,6 +2,20 @@
 
 What changed in each tagged version of this repository, per module.
 
+## v0.11.1
+
+- `fleetreeve.postgresql` 0.1.1: **`pg_hba.conf` is now edited as the
+  `postgres` user, not as root.** The file's directory belongs to that
+  user, and 0.1.0 made a copy with a fixed name there as root: whoever
+  controls the `postgres` account could have had root overwrite another
+  file through a symbolic link. Nothing to do but update.
+- `fleetreeve.backup` 0.1.1: the backup script runs with a umask of 077,
+  so that a file a `backup_before` command creates - the documented
+  database dump - is readable by root only. With 0.1.0 such a file was
+  readable by every user of the host. *If you applied 0.1.0 with a
+  command that writes a dump:* `chmod 600` the file once; an existing
+  file keeps the permissions it has.
+
 ## v0.11.0
 
 Three larger modules:

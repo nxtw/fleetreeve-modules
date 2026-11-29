@@ -5,6 +5,9 @@
 # repository, and backups older than the policy allows are removed. Run
 # by fleetreeve-backup.timer; run it by hand for a backup now.
 set -eu
+# What this script and the commands it runs create - a database dump,
+# say - is for root only, unless they say otherwise themselves.
+umask 077
 . /etc/fleetreeve-backup/env
 
 # A repository is made the first time it is needed.
@@ -32,6 +35,6 @@ restic forget --prune{{ range $kind, $count := .backup_keep }} --keep-{{ $kind }
 if [ -d /var/lib/node_exporter/textfile ]; then
     tmp=$(mktemp /var/lib/node_exporter/textfile/.backup.XXXXXX)
     printf '# HELP fleetreeve_backup_last_success_timestamp_seconds When the last successful backup finished.\n# TYPE fleetreeve_backup_last_success_timestamp_seconds gauge\nfleetreeve_backup_last_success_timestamp_seconds %s\n' "$(date +%s)" > "$tmp"
-    chmod 0644 "$tmp"
+    chmod 0644 "$tmp"   # this one is for the monitoring to read
     mv -f "$tmp" /var/lib/node_exporter/textfile/fleetreeve_backup.prom
 fi

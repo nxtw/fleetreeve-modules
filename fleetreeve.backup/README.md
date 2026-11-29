@@ -59,6 +59,12 @@ backup_exclude: ["/home/*/.cache"]
   backup_paths: [/etc, /home, /srv, /var/backups]
   ```
 
+  The script runs with a umask of 077, so a file made this way is
+  readable by root only - a dump holds everything in the database,
+  password hashes included. A file that was already there keeps the
+  permissions it had: check one made before version 0.1.1 of this
+  module (`chmod 600`).
+
 - Only the file systems the paths are on are followed: something mounted
   below one of them is not backed up unless it is listed itself.
 - The password and the storage's keys are in `/etc/fleetreeve-backup/env`,

@@ -1,5 +1,5 @@
 name: fleetreeve.postgresql
-version: 0.1.0
+version: 0.1.1
 description: PostgreSQL - the server, its settings, who may connect, and roles and databases as resources.
 
 # Defaults; a project's data overrides them. See README.md.

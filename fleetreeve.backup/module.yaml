@@ -1,5 +1,5 @@
 name: fleetreeve.backup
-version: 0.1.0
+version: 0.1.1
 description: Backups with restic - encrypted, to storage of your choosing, every night, with old ones thinned out.
 
 # Defaults; a project's data overrides them. See README.md.
