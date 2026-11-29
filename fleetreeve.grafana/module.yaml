@@ -1,0 +1,17 @@
+name: fleetreeve.grafana
+version: 0.1.0
+description: Grafana from Grafana's own repository - with an administrator's password of its own, data sources and dashboards from your configuration.
+
+# Defaults; a project's data overrides them. See README.md.
+vars:
+  grafana_listen_address: 127.0.0.1  # the address it listens on; "" for all of the host's. See README.md first
+  grafana_port: 3000
+  grafana_root_url: ""               # the address people reach it by, when that is not http://<host>:<port>/
+  grafana_admin_user: admin
+  grafana_admin_password: ""         # empty: one is made up on the host and kept in /etc/grafana/fleetreeve-admin-password
+  grafana_anonymous: false           # let people look without signing in
+  grafana_settings: {}               # further settings, as SECTION_KEY: value (see README.md)
+  grafana_datasources: []            # data sources, as Grafana's provisioning files write them
+  grafana_tag: grafana               # the tag of exported data sources and dashboards this Grafana takes in
+  grafana_hosts_dashboard: true      # a dashboard of the hosts' basics, from node_exporter's measurements
+  grafana_repo: true                 # set up Grafana's package repository; false: you provide the package

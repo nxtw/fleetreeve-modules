@@ -1,0 +1,13 @@
+# Managed by fleetreeve (module fleetreeve.grafana). Changes made here are put back.
+apiVersion: 1
+providers:
+  # Every *.json in the directory is a dashboard. They can be looked at
+  # and tried out in Grafana, but a change made there is not kept: the
+  # files are the dashboards.
+  - name: fleetreeve
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    updateIntervalSeconds: 30
+    options:
+      path: /var/lib/grafana/dashboards

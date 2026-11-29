@@ -2,6 +2,17 @@
 
 What changed in each tagged version of this repository, per module.
 
+## v0.13.0
+
+- New: **`fleetreeve.grafana`** - Grafana from Grafana's own repository.
+  It listens on the host itself until told otherwise, its administrator
+  never has the password `admin` (one is made up on the host, or yours is
+  set), nobody can register, and nothing is reported to Grafana Labs.
+  Data sources and dashboards are files: yours, exported ones, and a
+  dashboard "Hosts" for what node_exporter measures.
+- `fleetreeve.prometheus` 0.2.0: `prometheus_grafana` offers the server
+  to Grafana as a data source, by export.
+
 ## v0.12.1
 
 - `fleetreeve.prometheus` 0.1.1: **its interface now listens on the server

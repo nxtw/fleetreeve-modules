@@ -45,6 +45,7 @@ otherwise; see [Reaching its interface](#reaching-its-interface).
 | `prometheus_scrape_interval` | `30s` | how often targets are asked |
 | `prometheus_tag` | `prometheus` | the tag of the exported targets this server takes in |
 | `prometheus_targets_dir` | `/etc/prometheus/targets.d` | where they land. Exporting hosts must name the same directory |
+| `prometheus_grafana` | | a tag (`grafana`): offer this server as a data source to the Grafana that collects it, see [`fleetreeve.grafana`](../fleetreeve.grafana) |
 | `prometheus_scrape_configs` | `[]` | further scrape configurations, written as Prometheus documents them |
 | `prometheus_flags` | `[]` | further flags for the server |
 | `prometheus_url` | the project's releases on GitHub | a mirror of them |

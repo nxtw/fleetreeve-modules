@@ -1,0 +1,7 @@
+# Managed by fleetreeve (module fleetreeve.grafana). Changes made here are put back.
+apiVersion: 1
+datasources:
+{{- range .grafana_datasources }}
+  - {{ toJson . }}
+{{- end }}
+{{- if not .grafana_datasources }} []{{ end }}

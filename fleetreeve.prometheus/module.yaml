@@ -1,5 +1,5 @@
 name: fleetreeve.prometheus
-version: 0.1.1
+version: 0.2.0
 description: Prometheus - the server, from the project's own release, with its targets collected from what hosts export.
 
 # Defaults; a project's data overrides them. See README.md.
@@ -14,6 +14,7 @@ vars:
   prometheus_scrape_interval: 30s    # how often targets are asked
   prometheus_tag: prometheus         # the tag of the exported targets this server takes in
   prometheus_targets_dir: /etc/prometheus/targets.d   # where they land; exporters must use the same
+  prometheus_grafana: ""             # a tag: offer this server as a data source to the Grafana that collects it ("grafana")
   prometheus_scrape_configs: []      # further scrape configurations, as Prometheus writes them
   prometheus_flags: []               # further flags for the server
   prometheus_url: https://github.com/prometheus/prometheus/releases/download   # or a mirror of it

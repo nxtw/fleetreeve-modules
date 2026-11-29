@@ -101,3 +101,24 @@ resources:
     command: systemctl try-restart prometheus
     refreshonly: true
     require: service[prometheus]
+
+  # --- For a Grafana to find this server -----------------------------------
+  # Not applied here: offered to the hosts that collect this tag, which
+  # is Grafana (fleetreeve.grafana). A Prometheus that only listens on
+  # its own host is offered at that address, for a Grafana on the same
+  # host; one that listens on the network, by the host's address or name.
+  - file: "/etc/grafana/provisioning/datasources/prometheus-{{ .host.name }}.yaml"
+    content: |
+      # Managed by fleetreeve (exported by {{ .host.name }}, module fleetreeve.prometheus).
+      apiVersion: 1
+      datasources:
+        - name: Prometheus
+          type: prometheus
+          uid: prometheus
+          access: proxy
+          url: "http://{{ if or (hasPrefix "127." .prometheus_listen) (hasPrefix "localhost" .prometheus_listen) }}127.0.0.1{{ else }}{{ .host.address | default .host.name }}{{ end }}:{{ index (split ":" .prometheus_listen) (sub (len (split ":" .prometheus_listen)) 1) }}"
+          isDefault: true
+          editable: false
+    mode: 0644
+    export: "{{ .prometheus_grafana }}"
+    when: prometheus_grafana

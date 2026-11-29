@@ -1,0 +1,184 @@
+# Grafana: the repository and its key, the package, its settings, an
+# administrator's password that is nobody's default, data sources,
+# dashboards, the service.
+resources:
+  - exec: fleetreeve.grafana supports the Red Hat and Debian families only
+    command: 'echo "this host is {{ .facts.os.pretty }}" >&2; exit 1'
+    unless: "false"
+    when: facts.os.family != "redhat" and facts.os.family != "debian"
+
+  # --- Grafana's package repository ----------------------------------------
+  # The key that signs Grafana's packages comes with this module.
+  - file: /etc/pki/rpm-gpg/RPM-GPG-KEY-grafana
+    source: ../templates/grafana.asc
+    mode: 0644
+    when: grafana_repo and facts.os.family == "redhat"
+
+  - file: /etc/yum.repos.d/grafana.repo
+    template: ../templates/grafana.repo.tmpl
+    mode: 0644
+    require: file[/etc/pki/rpm-gpg/RPM-GPG-KEY-grafana]
+    when: grafana_repo and facts.os.family == "redhat"
+
+  - package: grafana
+    require: file[/etc/yum.repos.d/grafana.repo]
+    when: grafana_repo and facts.os.family == "redhat"
+
+  # Not a file resource for the directory: other modules keep keys there too.
+  - exec: fleetreeve.grafana makes the directory for repository keys
+    command: mkdir -p -m 0755 /etc/apt/keyrings
+    unless: test -d /etc/apt/keyrings
+    when: grafana_repo and facts.os.family == "debian"
+
+  - file: /etc/apt/keyrings/grafana.asc
+    source: ../templates/grafana.asc
+    mode: 0644
+    require: exec[fleetreeve.grafana makes the directory for repository keys]
+    when: grafana_repo and facts.os.family == "debian"
+
+  - file: /etc/apt/sources.list.d/grafana.list
+    content: "# Managed by fleetreeve (module fleetreeve.grafana). Changes made here are put back.\ndeb [signed-by=/etc/apt/keyrings/grafana.asc] https://apt.grafana.com stable main\n"
+    mode: 0644
+    require: file[/etc/apt/keyrings/grafana.asc]
+    notify: exec[fleetreeve.grafana reads the package lists again]
+    when: grafana_repo and facts.os.family == "debian"
+
+  - exec: fleetreeve.grafana reads the package lists again
+    command: apt-get update -q
+    refreshonly: true
+    when: grafana_repo and facts.os.family == "debian"
+
+  - package: grafana
+    require:
+      - file[/etc/apt/sources.list.d/grafana.list]
+      - exec[fleetreeve.grafana reads the package lists again]
+    when: grafana_repo and facts.os.family == "debian"
+
+  - package: grafana
+    when: not grafana_repo
+
+  # --- The administrator's password ----------------------------------------
+  # Grafana's own default is admin/admin. Here the password is yours, or
+  # one made up on this host that nobody else has seen; either way it is
+  # in a file Grafana reads it from, readable by root and Grafana only.
+  - file: /etc/grafana/fleetreeve-admin-password
+    content: "{{ .grafana_admin_password }}"
+    mode: 0640
+    owner: root
+    group: grafana
+    sensitive: true
+    require: package[grafana]
+    notify: exec[fleetreeve.grafana sets the administrator's password]
+    when: grafana_admin_password
+
+  - exec: fleetreeve.grafana makes up an administrator's password
+    command: 'umask 077; f=/etc/grafana/fleetreeve-admin-password; head -c 32 /dev/urandom | base64 | tr -d "/+=\n" | cut -c1-24 > "$f.new" && chown root:grafana "$f.new" && chmod 0640 "$f.new" && mv -f "$f.new" "$f"'
+    creates: /etc/grafana/fleetreeve-admin-password
+    require: package[grafana]
+    notify: exec[fleetreeve.grafana sets the administrator's password]
+    when: not grafana_admin_password
+
+  # --- Settings ------------------------------------------------------------
+  # Given to Grafana in its environment, through a drop-in for its service:
+  # grafana.ini stays the package's.
+  - file: /etc/grafana/fleetreeve.env
+    template: ../templates/env.tmpl
+    mode: 0640
+    owner: root
+    group: grafana
+    sensitive: true
+    require: package[grafana]
+    notify: service[grafana-server]
+
+  - file: /etc/systemd/system/grafana-server.service.d
+    ensure: directory
+    mode: 0755
+
+  - file: /etc/systemd/system/grafana-server.service.d/90-fleetreeve.conf
+    content: "# Managed by fleetreeve (module fleetreeve.grafana). Changes made here are put back.\n[Service]\nEnvironmentFile=/etc/grafana/fleetreeve.env\n# Grafana's first start, and the one after an upgrade, rewrites its\n# database in hundreds of steps: on a slow disk longer than systemd's 90 seconds.\nTimeoutStartSec=900\n"
+    mode: 0644
+    require: file[/etc/systemd/system/grafana-server.service.d]
+    notify:
+      - exec[fleetreeve.grafana has systemd read the unit]
+      - service[grafana-server]
+
+  - exec: fleetreeve.grafana has systemd read the unit
+    command: systemctl daemon-reload
+    refreshonly: true
+
+  # --- Data sources and dashboards -----------------------------------------
+  - file: /etc/grafana/provisioning/datasources/fleetreeve.yaml
+    template: ../templates/datasources.yaml.tmpl
+    mode: 0640
+    owner: root
+    group: grafana
+    sensitive: true
+    require: package[grafana]
+    notify: service[grafana-server]
+
+  - file: /etc/grafana/provisioning/dashboards/fleetreeve.yaml
+    template: ../templates/dashboards.yaml.tmpl
+    mode: 0640
+    owner: root
+    group: grafana
+    require: package[grafana]
+    notify: service[grafana-server]
+
+  - file: /var/lib/grafana/dashboards
+    ensure: directory
+    mode: 0755
+    require: package[grafana]
+
+  # Copied as it is: a dashboard is full of braces that are Grafana's.
+  - file: /var/lib/grafana/dashboards/fleetreeve-hosts.json
+    source: ../templates/hosts.json
+    mode: 0644
+    require: file[/var/lib/grafana/dashboards]
+    when: grafana_hosts_dashboard
+
+  - file: /var/lib/grafana/dashboards/fleetreeve-hosts.json
+    ensure: absent
+    when: not grafana_hosts_dashboard
+
+  # What other hosts, or other modules on this one, exported for Grafana:
+  # data sources and dashboards, as files in the directories above.
+  - collect: file
+    tag: "{{ .grafana_tag }}"
+    require:
+      - package[grafana]
+      - file[/var/lib/grafana/dashboards]
+    notify: service[grafana-server]
+
+  # --- The service ---------------------------------------------------------
+  - service: grafana-server
+    ensure: running
+    enabled: true
+    require:
+      - package[grafana]
+      - file[/etc/grafana/fleetreeve.env]
+      - file[/etc/systemd/system/grafana-server.service.d/90-fleetreeve.conf]
+      - exec[fleetreeve.grafana has systemd read the unit]
+      - file[/etc/grafana/provisioning/datasources/fleetreeve.yaml]
+      - file[/etc/grafana/provisioning/dashboards/fleetreeve.yaml]
+
+  # Grafana takes the password from the file when it first starts, and
+  # never again. So whenever the file is new it is set here as well, once
+  # Grafana is up: that covers a changed password, and a Grafana that was
+  # started before this module got to it and made itself admin/admin.
+  - exec: fleetreeve.grafana sets the administrator's password
+    command: |
+      # Not before Grafana answers: it opens its port once its database is
+      # built, which takes minutes the first time on a slow disk, and the
+      # command below must not get in before it.
+      ready=no
+      for i in $(seq 1 450); do
+          if bash -c 'exec 3<>/dev/tcp/{{ .grafana_listen_address | default "127.0.0.1" }}/{{ .grafana_port }}' 2>/dev/null; then ready=yes; break; fi
+          sleep 2
+      done
+      [ "$ready" = yes ] || { echo "Grafana did not start answering on port {{ .grafana_port }} within 15 minutes: journalctl -u grafana-server" >&2; exit 1; }
+      cli="grafana cli"; command -v grafana >/dev/null 2>&1 || cli=grafana-cli
+      cd /
+      runuser -u grafana -- $cli --homepath /usr/share/grafana --config /etc/grafana/grafana.ini admin reset-admin-password --password-from-stdin < /etc/grafana/fleetreeve-admin-password >/dev/null
+    refreshonly: true
+    timeout: 1000
+    require: service[grafana-server]
