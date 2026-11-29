@@ -2,6 +2,16 @@
 
 What changed in each tagged version of this repository, per module.
 
+## v0.12.1
+
+- `fleetreeve.prometheus` 0.1.1: **its interface now listens on the server
+  itself only** (`prometheus_listen: "127.0.0.1:9090"`). The interface
+  has no login, and 0.1.0's default, `:9090`, offered every measurement
+  to whoever could reach the host. *If you applied 0.1.0:* update, and
+  the server goes back to listening locally at the next run; set
+  `prometheus_listen: ":9090"` yourself, with a firewall rule, if open
+  is what you want.
+
 ## v0.12.0
 
 - New module `fleetreeve.prometheus` 0.1.0: the Prometheus server from the

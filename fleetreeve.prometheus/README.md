@@ -25,7 +25,9 @@ node_exporter_export: prometheus               # every host offers itself as a t
 ```
 
 That is all. After the hosts have run once and the Prometheus server
-after them, `http://<server>:9090/targets` lists every host.
+after them, `http://127.0.0.1:9090/targets` on the server lists every
+host. The interface listens on the server itself only, until you decide
+otherwise; see [Reaching its interface](#reaching-its-interface).
 
 | | |
 | --- | --- |
@@ -38,7 +40,7 @@ after them, `http://<server>:9090/targets` lists every host.
 | --- | --- | --- |
 | `prometheus_version` | `3.16.0` | the release to install |
 | `prometheus_checksums` | those of 3.16.0 | the SHA-256 of that release's archives, per architecture |
-| `prometheus_listen` | `:9090` | address and port of its interface |
+| `prometheus_listen` | `127.0.0.1:9090` | address and port of its interface: by default the server itself only |
 | `prometheus_retention` | `15d` | how long measurements are kept |
 | `prometheus_scrape_interval` | `30s` | how often targets are asked |
 | `prometheus_tag` | `prometheus` | the tag of the exported targets this server takes in |
@@ -98,6 +100,29 @@ reason the page linked above gives.
 Several Prometheus servers can each take their own share: give them
 different `prometheus_tag`s and export with the one you mean.
 
+## Reaching its interface
+
+Prometheus's interface has **no login**: whoever reaches the port can
+read every measurement of every host, and query the server as hard as
+they like. So by default it listens on the server itself only. To look
+at it from your own machine without opening anything:
+
+```sh
+ssh -L 9090:127.0.0.1:9090 <server>        # then: http://localhost:9090
+```
+
+Programs on the server - Grafana, say - reach it at `127.0.0.1:9090` as
+it is. To open it to a network, set
+
+```yaml
+prometheus_listen: ":9090"
+```
+
+and limit who gets there: a firewall rule for the addresses that need it
+(`fleetreeve.firewalld.port`, `fleetreeve.ufw.port` with `from`), or a
+proxy in front that asks for a login. On a host without a firewall,
+`:9090` is open to everyone who can reach the host.
+
 ## Things to know
 
 - **The server has to reach what it scrapes.** `node_exporter` must
@@ -106,10 +131,6 @@ different `prometheus_tag`s and export with the one you mean.
   port - for that server only, since the measurements have no login:
   `fleetreeve.firewalld.port`, or `fleetreeve.ufw.port` with `from`. This
   module does neither for you.
-- **Prometheus's own interface has no login either.** Whoever reaches
-  port 9090 can read everything and, with some flags, more. Keep it on a
-  network you trust, set `prometheus_listen: "127.0.0.1:9090"` and put a
-  proxy with a login in front, or close the port in the firewall.
 - A host is addressed by its `address` in the inventory if it has one,
   and by its name otherwise. The Prometheus server must be able to
   resolve and reach that.
