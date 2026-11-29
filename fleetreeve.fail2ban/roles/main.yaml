@@ -7,11 +7,15 @@ resources:
 
   # On the Red Hat family fail2ban is in EPEL. Only the server and its
   # firewalld part: the package called fail2ban also brings a mail server.
-  - package: epel-release
+  # Not as a package resource: other modules need EPEL too, and one
+  # package can only be declared once.
+  - exec: fleetreeve.fail2ban makes EPEL available
+    command: dnf -y -q install epel-release
+    unless: rpm -q epel-release
     when: facts.os.family == "redhat"
 
   - package: fail2ban-server
-    require: package[epel-release]
+    require: exec[fleetreeve.fail2ban makes EPEL available]
     when: facts.os.family == "redhat"
 
   - package: fail2ban-firewalld

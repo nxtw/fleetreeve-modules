@@ -1,0 +1,7 @@
+# Used as:   - fleetreeve.postgresql.setting: max_connections
+#              value: 200
+description: A setting of the PostgreSQL server, set with ALTER SYSTEM and read at once where the server can.
+params:
+  value: {required: true, description: "The value, as postgresql.conf takes it: 200, 256MB, on, '*'."}
+  ensure: {default: present, description: "present or absent. absent puts the setting back to the server's default."}
+script: setting.sh

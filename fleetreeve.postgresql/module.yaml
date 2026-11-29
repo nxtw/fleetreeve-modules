@@ -1,0 +1,11 @@
+name: fleetreeve.postgresql
+version: 0.1.0
+description: PostgreSQL - the server, its settings, who may connect, and roles and databases as resources.
+
+# Defaults; a project's data overrides them. See README.md.
+vars:
+  postgresql_settings: {}            # server settings, as name: value (listen_addresses, max_connections, ...)
+  postgresql_restart: true           # restart the server when a changed setting needs it
+  postgresql_access: []              # lines for pg_hba.conf: who may connect, to what, and how
+  postgresql_roles: []               # roles (logins); see README.md for the fields
+  postgresql_databases: []           # databases; see README.md for the fields

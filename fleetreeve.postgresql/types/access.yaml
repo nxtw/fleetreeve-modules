@@ -1,0 +1,7 @@
+# Used as:   - fleetreeve.postgresql.access: main
+#              rules:
+#                - host myapp myapp 10.0.0.0/8 scram-sha-256
+description: Lines in pg_hba.conf - who may connect, to what, and how - kept as one block ahead of the distribution's own.
+params:
+  rules: {type: list, default: [], description: "Lines as pg_hba.conf takes them: type, database, role, address, method."}
+script: access.sh

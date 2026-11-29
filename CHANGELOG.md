@@ -2,6 +2,26 @@
 
 What changed in each tagged version of this repository, per module.
 
+## v0.11.0
+
+Three larger modules:
+
+- `fleetreeve.postgresql` 0.1.0: the server as the distribution packages
+  it; settings through `ALTER SYSTEM`, with a restart only when one
+  needs it; access rules as a block in `pg_hba.conf` that is taken back
+  if PostgreSQL refuses a line; and the types `fleetreeve.postgresql.role`,
+  `.database`, `.setting` and `.access`.
+- `fleetreeve.backup` 0.1.0: restic to storage of your choosing, on a
+  timer, with a policy for what is kept, commands before and after, and
+  a metric for monitoring.
+- `fleetreeve.acme` 0.1.0: certificates from Let's Encrypt with certbot -
+  the type `fleetreeve.acme.certificate`, by the standalone or the
+  webroot way, with a command to run whenever a certificate is new.
+
+- `fleetreeve.fail2ban` 0.1.1: on the Red Hat family it no longer
+  declares the package `epel-release`, which kept it from being used
+  together with another module that needs EPEL.
+
 ## v0.10.1
 
 - `fleetreeve.mail` 0.2.0: **the relay now has to prove who it is.** The

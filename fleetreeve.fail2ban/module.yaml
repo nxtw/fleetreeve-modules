@@ -1,5 +1,5 @@
 name: fleetreeve.fail2ban
-version: 0.1.0
+version: 0.1.1
 description: fail2ban - addresses that keep failing to log in are shut out for a while.
 
 # Defaults; a project's data overrides them. See README.md.

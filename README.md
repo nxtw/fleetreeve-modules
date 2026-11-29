@@ -23,6 +23,9 @@ itself.
 | [`fleetreeve.sshd`](fleetreeve.sshd) | the OpenSSH server, hardened with a drop-in that is checked before it goes live | `main` | `fleetreeve.sshd.config` |
 | [`fleetreeve.accounts`](fleetreeve.accounts) | people's accounts, with their SSH keys and sudo rights, from data | `main` | `fleetreeve.accounts.user`, `.authorized_keys` |
 | [`fleetreeve.selinux`](fleetreeve.selinux) | SELinux booleans, port labels and file contexts as resources of their own | `main` | `fleetreeve.selinux.boolean`, `.port`, `.fcontext` |
+| [`fleetreeve.acme`](fleetreeve.acme) | TLS certificates from Let's Encrypt: obtained, renewed, and whatever uses them told | `main` | `fleetreeve.acme.certificate` |
+| [`fleetreeve.postgresql`](fleetreeve.postgresql) | PostgreSQL: the server, its settings, who may connect, and roles and databases as resources | `main` | `fleetreeve.postgresql.setting`, `.role`, `.database`, `.access` |
+| [`fleetreeve.backup`](fleetreeve.backup) | backups with restic: encrypted, every night, with old ones thinned out | `main` | |
 | [`fleetreeve.docker`](fleetreeve.docker) | Docker Engine from Docker's own repository, with `daemon.json` from data and checked before it goes live, and Compose projects as resources | `main` | `fleetreeve.docker.compose`, `.project` |
 | [`fleetreeve.homeassistant`](fleetreeve.homeassistant) | Home Assistant as a container, with its version, devices, `configuration.yaml` and secrets from data (needs `fleetreeve.docker`) | `main` | |
 | [`fleetreeve.gitlab_runner`](fleetreeve.gitlab_runner) | GitLab Runner from GitLab's own repository, with its runners configured from data (Red Hat family) | `main` | `fleetreeve.gitlab_runner.runner` |
@@ -39,7 +42,7 @@ In your project directory (the one with your `site.yaml`), add the module
 you want, at a released version:
 
 ```sh
-fleetreeve module add https://github.com/nxtw/fleetreeve-modules.git -path fleetreeve.nginx -version v0.10.1
+fleetreeve module add https://github.com/nxtw/fleetreeve-modules.git -path fleetreeve.nginx -version v0.11.0
 ```
 
 `-path` names the module inside this repository; `-version` is one of its
@@ -79,7 +82,7 @@ changed and whether you have to change anything.
 
 ## Versions
 
-The repository is tagged as a whole: `v0.10.1` is one state of all modules.
+The repository is tagged as a whole: `v0.11.0` is one state of all modules.
 Each module also carries its own `version:` in `module.yaml`, which only
 goes up when that module changes. Versions follow semantic versioning: a
 new major version when a project has to change something to keep working,

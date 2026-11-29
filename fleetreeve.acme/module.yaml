@@ -1,0 +1,11 @@
+name: fleetreeve.acme
+version: 0.1.0
+description: TLS certificates from Let's Encrypt (or another ACME authority), with certbot - obtained, renewed, and whatever uses them told.
+
+# Defaults; a project's data overrides them. See README.md.
+vars:
+  acme_email: ""                     # where the authority sends notices about your certificates. Required
+  acme_staging: false                # true: Let's Encrypt's test authority, whose certificates browsers do not trust
+  acme_server: ""                    # another ACME authority, by the address of its directory
+  acme_webroot: /var/www/acme        # for the webroot way: the directory your web server serves /.well-known/acme-challenge from
+  acme_certificates: []              # certificates from data; see README.md for the fields

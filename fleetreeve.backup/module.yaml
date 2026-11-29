@@ -1,0 +1,16 @@
+name: fleetreeve.backup
+version: 0.1.0
+description: Backups with restic - encrypted, to storage of your choosing, every night, with old ones thinned out.
+
+# Defaults; a project's data overrides them. See README.md.
+vars:
+  backup_repository: ""              # where backups go, as restic names it: sftp:backup@nas:/backups/web1, s3:..., /mnt/backup. Required
+  backup_password: ""                # what the backups are encrypted with. Required; keep it encrypted in your data, and keep a copy
+  backup_env: {}                     # what the storage needs, as NAME: value (AWS_ACCESS_KEY_ID, B2_ACCOUNT_KEY, ...)
+  backup_paths: [/etc, /home, /root, /srv]   # what is backed up; paths that do not exist are skipped
+  backup_exclude: []                 # what is left out, as paths or patterns
+  backup_schedule: "*-*-* 02:30:00"  # when, as systemd writes times (OnCalendar)
+  backup_spread: 30m                 # start up to this much later, so that hosts do not all begin at once
+  backup_keep: {daily: 7, weekly: 4, monthly: 6}   # how many backups to keep of each kind
+  backup_before: ""                  # a command to run first, e.g. to dump a database to a file
+  backup_after: ""                   # and one for afterwards

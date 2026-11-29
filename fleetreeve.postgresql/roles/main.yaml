@@ -1,0 +1,75 @@
+# PostgreSQL as the distribution packages it: installed, initialised,
+# running; then settings, access rules, roles and databases.
+resources:
+  - exec: fleetreeve.postgresql supports the Red Hat and Debian families only
+    command: 'echo "this host is {{ .facts.os.pretty }}" >&2; exit 1'
+    unless: "false"
+    when: facts.os.family != "redhat" and facts.os.family != "debian"
+
+  # --- The server ----------------------------------------------------------
+  - package: postgresql-server
+    when: facts.os.family == "redhat"
+
+  # On the Red Hat family the data directory is made by hand, once.
+  - exec: fleetreeve.postgresql makes the data directory
+    command: postgresql-setup --initdb
+    creates: /var/lib/pgsql/data/PG_VERSION
+    require: package[postgresql-server]
+    before: service[postgresql]
+    when: facts.os.family == "redhat"
+
+  # Debian and Ubuntu make and start a cluster when the package is installed.
+  - package: postgresql
+    when: facts.os.family == "debian"
+
+  - service: postgresql
+    ensure: running
+    enabled: true
+    require: 'package[{{ if eq .facts.os.family "redhat" }}postgresql-server{{ else }}postgresql{{ end }}]'
+
+  # --- Settings ------------------------------------------------------------
+  - fleetreeve.postgresql.setting: "{{ .item.key }}"
+    each: "{{ .postgresql_settings }}"
+    value: "{{ .item.value }}"
+    require: service[postgresql]
+    before: exec[fleetreeve.postgresql restarts the server for settings that need it]
+
+  # Most settings take effect at once; some only when the server starts.
+  # PostgreSQL knows which are waiting.
+  - exec: fleetreeve.postgresql restarts the server for settings that need it
+    command: systemctl restart postgresql
+    unless: '! command -v psql >/dev/null 2>&1 || [ "$(env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin runuser -u postgres -- psql -X -At -c "select count(*) from pg_settings where pending_restart" postgres 2>/dev/null)" = 0 ]'
+    require: service[postgresql]
+    when: postgresql_restart
+
+  # With restarts left to you, the same step, doing nothing: what comes
+  # before and after it keeps its place.
+  - exec: fleetreeve.postgresql restarts the server for settings that need it
+    command: "true"
+    unless: "true"
+    require: service[postgresql]
+    when: not postgresql_restart
+
+  # --- Who may connect -------------------------------------------------------
+  - fleetreeve.postgresql.access: main
+    rules: "{{ .postgresql_access }}"
+    require:
+      - service[postgresql]
+      - exec[fleetreeve.postgresql restarts the server for settings that need it]
+    when: postgresql_access
+
+  # --- Roles, then the databases they may own --------------------------------
+  - fleetreeve.postgresql.role: '{{ required "postgresql_roles: every role needs a name" (index .item "name") }}'
+    each: "{{ .postgresql_roles }}"
+    ensure: '{{ index .item "ensure" | default "present" }}'
+    password: '{{ index .item "password" | default "" }}'
+    login: '{{ if defined "item.login" }}{{ .item.login }}{{ else }}true{{ end }}'
+    superuser: '{{ index .item "superuser" | default false }}'
+    createdb: '{{ index .item "createdb" | default false }}'
+    require: service[postgresql]
+
+  - fleetreeve.postgresql.database: '{{ required "postgresql_databases: every database needs a name" (index .item "name") }}'
+    each: "{{ .postgresql_databases }}"
+    ensure: '{{ index .item "ensure" | default "present" }}'
+    owner: '{{ index .item "owner" | default "" }}'
+    require: service[postgresql]

@@ -83,6 +83,27 @@ vars:
   node_exporter_listen: "127.0.0.1:9100"
   node_exporter_flags: ["--collector.systemd"]
 
+  postgresql_settings: {listen_addresses: "*", max_connections: 200, password_encryption: scram-sha-256}
+  postgresql_access:
+    - host myapp myapp 10.0.0.0/8 scram-sha-256
+  postgresql_roles:
+    - {name: myapp, password: not-a-real-one}
+    - {name: readers, login: false}
+    - {name: gone, ensure: absent}
+  postgresql_databases:
+    - {name: myapp, owner: myapp}
+    - {name: old, ensure: absent}
+  backup_repository: "sftp:backup@nas.example.com:/backups/web1"
+  backup_password: not-a-real-one
+  backup_env: {AWS_ACCESS_KEY_ID: example}
+  backup_exclude: ["/home/*/.cache"]
+  backup_before: "runuser -u postgres -- pg_dumpall > /var/backups/postgresql.sql"
+  acme_email: ops@example.com
+  acme_staging: true
+  acme_certificates:
+    - {name: www, domains: [www.example.com, example.com], method: webroot, reload: "systemctl reload nginx"}
+    - {name: gone, ensure: absent}
+
   accounts_groups: [admins]
   accounts:
     - name: alice
@@ -118,6 +139,9 @@ include:
   - module: fleetreeve.fail2ban
   - module: fleetreeve.mail
   - module: fleetreeve.node_exporter
+  - module: fleetreeve.postgresql
+  - module: fleetreeve.backup
+  - module: fleetreeve.acme
   - module: fleetreeve.docker
   - module: fleetreeve.homeassistant
 
@@ -194,3 +218,20 @@ resources:
     max_size: 50M
     copytruncate: true
     require: package[logrotate]
+
+  - fleetreeve.postgresql.setting: work_mem
+    value: 8MB
+    require: service[postgresql]
+
+  - fleetreeve.postgresql.role: reporting
+    password: not-a-real-one
+    require: service[postgresql]
+
+  - fleetreeve.postgresql.database: reporting
+    owner: reporting
+    require: fleetreeve.postgresql.role[reporting]
+
+  - fleetreeve.acme.certificate: api
+    domains: [api.example.com]
+    email: ops@example.com
+    require: package[certbot]

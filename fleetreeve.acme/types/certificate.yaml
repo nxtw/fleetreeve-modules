@@ -1,0 +1,17 @@
+# Used as:
+#   - fleetreeve.acme.certificate: www
+#     domains: [www.example.com, example.com]
+#     email: you@example.com
+#     method: webroot
+#     webroot: /var/www/acme
+#     reload: systemctl reload nginx
+description: A TLS certificate from an ACME authority (Let's Encrypt), for a set of names, kept under /etc/letsencrypt/live/<name>.
+params:
+  ensure: {default: present, description: "present or absent. absent deletes the certificate and its key from this host."}
+  domains: {type: list, default: [], description: "The names the certificate is for; the first is its main one. Required unless ensure is absent."}
+  email: {default: "", description: "Where the authority sends notices. Required unless ensure is absent."}
+  method: {default: standalone, description: "How the host proves the names are its own. standalone: certbot answers on port 80 itself, which must be free. webroot: your web server serves the proof from a directory."}
+  webroot: {default: "", description: "With webroot: the directory whose .well-known/acme-challenge your web server serves for these names."}
+  reload: {default: "", description: "A command to run whenever the certificate is new: systemctl reload nginx."}
+  server: {default: "", description: "The ACME authority's directory; Let's Encrypt when empty."}
+script: certificate.sh

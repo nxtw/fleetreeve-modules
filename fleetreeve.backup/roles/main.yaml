@@ -1,0 +1,107 @@
+# restic, what it needs to reach the repository, the script that does a
+# backup, and the timer that runs it.
+resources:
+  - exec: fleetreeve.backup needs backup_repository and backup_password
+    command: 'echo "set backup_repository (where backups go) and backup_password (what they are encrypted with)" >&2; exit 1'
+    unless: "false"
+    when: not backup_repository or not backup_password
+
+  # On the Red Hat family restic is in EPEL.
+  # Not as a package resource: other modules need EPEL too, and one
+  # package can only be declared once.
+  - exec: fleetreeve.backup makes EPEL available
+    command: dnf -y -q install epel-release
+    unless: rpm -q epel-release
+    when: facts.os.family == "redhat"
+
+  - package: restic
+    require: exec[fleetreeve.backup makes EPEL available]
+    when: facts.os.family == "redhat"
+
+  - package: restic
+    when: facts.os.family != "redhat"
+
+  - file: /etc/fleetreeve-backup
+    ensure: directory
+    mode: 0700
+    owner: root
+    group: root
+
+  # The password and the keys to the storage: root only, never shown.
+  - file: /etc/fleetreeve-backup/env
+    template: ../templates/env.tmpl
+    mode: 0600
+    owner: root
+    group: root
+    sensitive: true
+    require: file[/etc/fleetreeve-backup]
+
+  - file: /etc/fleetreeve-backup/paths
+    content: "# Managed by fleetreeve (module fleetreeve.backup). What is backed up, one path per line.\n{{ range .backup_paths }}{{ . }}\n{{ end }}"
+    mode: 0644
+    require: file[/etc/fleetreeve-backup]
+
+  - file: /etc/fleetreeve-backup/exclude
+    content: "# Managed by fleetreeve (module fleetreeve.backup). What is left out, one path or pattern per line.\n{{ range .backup_exclude }}{{ . }}\n{{ end }}"
+    mode: 0644
+    require: file[/etc/fleetreeve-backup]
+
+  - file: /usr/local/sbin/fleetreeve-backup
+    template: ../templates/fleetreeve-backup.tmpl
+    mode: 0750
+    owner: root
+    group: root
+    validate: sh -n %s
+
+  - file: /etc/systemd/system/fleetreeve-backup.service
+    content: |
+      # Managed by fleetreeve (module fleetreeve.backup). Changes made here are put back.
+      [Unit]
+      Description=fleetreeve backup: this host's files to the restic repository
+      After=network-online.target
+      Wants=network-online.target
+
+      [Service]
+      Type=oneshot
+      ExecStart=/usr/local/sbin/fleetreeve-backup
+      # In nobody's way: last in line for the processor and the disk.
+      Nice=19
+      IOSchedulingClass=idle
+    mode: 0644
+    notify: exec[fleetreeve.backup has systemd read its units]
+
+  - file: /etc/systemd/system/fleetreeve-backup.timer
+    content: |
+      # Managed by fleetreeve (module fleetreeve.backup). Changes made here are put back.
+      [Unit]
+      Description=fleetreeve backup, at its time
+
+      [Timer]
+      OnCalendar={{ .backup_schedule }}
+      RandomizedDelaySec={{ .backup_spread }}
+      # A host that was off at the time catches up when it starts.
+      Persistent=true
+
+      [Install]
+      WantedBy=timers.target
+    mode: 0644
+    notify:
+      - exec[fleetreeve.backup has systemd read its units]
+      - service[fleetreeve-backup.timer]
+
+  - exec: fleetreeve.backup has systemd read its units
+    command: systemctl daemon-reload
+    refreshonly: true
+
+  - service: fleetreeve-backup.timer
+    ensure: running
+    enabled: true
+    require:
+      - package[restic]
+      - file[/etc/fleetreeve-backup/env]
+      - file[/etc/fleetreeve-backup/paths]
+      - file[/etc/fleetreeve-backup/exclude]
+      - file[/usr/local/sbin/fleetreeve-backup]
+      - file[/etc/systemd/system/fleetreeve-backup.service]
+      - file[/etc/systemd/system/fleetreeve-backup.timer]
+      - exec[fleetreeve.backup has systemd read its units]

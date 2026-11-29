@@ -1,0 +1,10 @@
+# Used as:   - fleetreeve.postgresql.role: myapp
+#              password: "..."
+description: A PostgreSQL role - a login for a program or a person.
+params:
+  ensure: {default: present, description: "present or absent. A role that still owns something is not removed; PostgreSQL says what."}
+  password: {default: "", description: "Its password. Empty: none, so it can only connect where no password is asked."}
+  login: {type: bool, default: true, description: "May log in. false makes a group role."}
+  superuser: {type: bool, default: false, description: "May do anything in the server."}
+  createdb: {type: bool, default: false, description: "May create databases."}
+script: role.sh

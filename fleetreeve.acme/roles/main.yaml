@@ -1,0 +1,58 @@
+# certbot, its renewal timer, and the certificates in `acme_certificates`.
+resources:
+  - exec: fleetreeve.acme supports the Red Hat and Debian families only
+    command: 'echo "this host is {{ .facts.os.pretty }}" >&2; exit 1'
+    unless: "false"
+    when: facts.os.family != "redhat" and facts.os.family != "debian"
+
+  - exec: fleetreeve.acme needs acme_email
+    command: 'echo "set acme_email: the authority wants an address for notices about your certificates" >&2; exit 1'
+    unless: "false"
+    when: not acme_email
+
+  # On the Red Hat family certbot is in EPEL.
+  # Not as a package resource: other modules need EPEL too, and one
+  # package can only be declared once.
+  - exec: fleetreeve.acme makes EPEL available
+    command: dnf -y -q install epel-release
+    unless: rpm -q epel-release
+    when: facts.os.family == "redhat"
+
+  - package: certbot
+    require: exec[fleetreeve.acme makes EPEL available]
+    when: facts.os.family == "redhat"
+
+  - package: certbot
+    when: facts.os.family == "debian"
+
+  # certbot renews what is due, twice a day; the packages name the timer
+  # differently.
+  - service: certbot-renew.timer
+    ensure: running
+    enabled: true
+    require: package[certbot]
+    when: facts.os.family == "redhat"
+
+  - service: certbot.timer
+    ensure: running
+    enabled: true
+    require: package[certbot]
+    when: facts.os.family == "debian"
+
+  - file: "{{ .acme_webroot }}"
+    ensure: directory
+    mode: 0755
+
+  - fleetreeve.acme.certificate: '{{ required "acme_certificates: every certificate needs a name" (index .item "name") }}'
+    each: "{{ .acme_certificates }}"
+    ensure: '{{ index .item "ensure" | default "present" }}'
+    domains: '{{ index .item "domains" | default (list) }}'
+    method: '{{ index .item "method" | default "standalone" }}'
+    webroot: '{{ index .item "webroot" | default .acme_webroot }}'
+    reload: '{{ index .item "reload" | default "" }}'
+    email: "{{ .acme_email }}"
+    server: '{{ if .acme_server }}{{ .acme_server }}{{ else if .acme_staging }}https://acme-staging-v02.api.letsencrypt.org/directory{{ end }}'
+    require:
+      - package[certbot]
+      - "file[{{ .acme_webroot }}]"
+    when: acme_email

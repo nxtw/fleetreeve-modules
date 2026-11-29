@@ -1,0 +1,37 @@
+#!/bin/sh
+# Managed by fleetreeve (module fleetreeve.backup). Changes made here are put back.
+#
+# One backup: what is listed in /etc/fleetreeve-backup/paths goes to the
+# repository, and backups older than the policy allows are removed. Run
+# by fleetreeve-backup.timer; run it by hand for a backup now.
+set -eu
+. /etc/fleetreeve-backup/env
+
+# A repository is made the first time it is needed.
+if ! restic cat config >/dev/null 2>&1; then
+    restic init
+fi
+{{ if .backup_before }}
+# What you asked to be done first. A failure here stops the backup.
+{{ .backup_before }}
+{{ end }}
+# Only what exists: a path that is not on this host is no error.
+set --
+while IFS= read -r path; do
+    case $path in ''|'#'*) continue ;; esac
+    if [ -e "$path" ]; then set -- "$@" "$path"; fi
+done < /etc/fleetreeve-backup/paths
+[ $# -gt 0 ] || { echo "none of the paths in /etc/fleetreeve-backup/paths exists: nothing to back up" >&2; exit 1; }
+
+restic backup --exclude-file=/etc/fleetreeve-backup/exclude --exclude-caches --one-file-system "$@"
+restic forget --prune{{ range $kind, $count := .backup_keep }} --keep-{{ $kind }} {{ $count }}{{ end }}
+{{ if .backup_after }}
+{{ .backup_after }}
+{{ end }}
+# For monitoring: when the last backup that succeeded finished.
+if [ -d /var/lib/node_exporter/textfile ]; then
+    tmp=$(mktemp /var/lib/node_exporter/textfile/.backup.XXXXXX)
+    printf '# HELP fleetreeve_backup_last_success_timestamp_seconds When the last successful backup finished.\n# TYPE fleetreeve_backup_last_success_timestamp_seconds gauge\nfleetreeve_backup_last_success_timestamp_seconds %s\n' "$(date +%s)" > "$tmp"
+    chmod 0644 "$tmp"
+    mv -f "$tmp" /var/lib/node_exporter/textfile/fleetreeve_backup.prom
+fi
