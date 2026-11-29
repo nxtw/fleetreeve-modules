@@ -1,0 +1,13 @@
+name: fleetreeve.fail2ban
+version: 0.1.0
+description: fail2ban - addresses that keep failing to log in are shut out for a while.
+
+# Defaults; a project's data overrides them. See README.md.
+vars:
+  fail2ban_jails: [sshd]             # what is watched; sshd is the one nearly every host wants
+  fail2ban_maxretry: 5               # failures ...
+  fail2ban_findtime: 10m             # ... within this time ...
+  fail2ban_bantime: 1h               # ... shut an address out for this long
+  fail2ban_ignore: []                # addresses and networks never shut out, besides the host itself
+  fail2ban_banaction: ""             # how addresses are shut out; empty: the distribution's way
+  fail2ban_extra: ""                 # further text for the configuration, as it is

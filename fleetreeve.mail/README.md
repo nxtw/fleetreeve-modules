@@ -1,0 +1,59 @@
+# fleetreeve.mail
+
+Outgoing mail for a host: everything it sends goes to your mail relay,
+and root's mail to you. With Postfix, set up to send only. For the Red
+Hat family and for Debian and Ubuntu.
+
+This is for hosts that need to *send* mail - reports of cron jobs, of
+automatic updates, of a failed disk. It is not a mail server.
+
+```yaml
+# site.yaml
+include:
+  - module: fleetreeve.mail
+```
+
+```yaml
+# data/common.yaml
+mail_relay: smtp.example.com
+mail_relay_user: hosts@example.com
+mail_relay_password: "..."          # encrypted in your data
+mail_domain: example.com
+mail_root_to: ops@example.com
+```
+
+| | |
+| --- | --- |
+| role `main` | Postfix, listening on the host itself only, keeping no mail, and passing everything to the relay |
+
+## Variables
+
+| | default | |
+| --- | --- | --- |
+| `mail_relay` | required | your mail server or provider |
+| `mail_relay_port` | `587` | |
+| `mail_relay_tls` | `encrypt` | `encrypt`: only over TLS, or not at all. `may`: TLS when the relay offers it. `none`: never |
+| `mail_relay_user` | | a login at the relay, if it wants one |
+| `mail_relay_password` | | its password. Kept on the host in a file only root can read, and never shown |
+| `mail_domain` | the host's own | the domain mail is sent from: `root` becomes `root@<this>` |
+| `mail_root_to` | | where mail for root goes |
+| `mail_aliases` | `{}` | other local names and where their mail goes, as `name: address` |
+
+## Things to know
+
+- **Set `mail_root_to`.** Nearly everything a host has to say it says to
+  root; without this it is sent to `root@` your domain, which may be
+  nobody.
+- Postfix listens on the host itself only: nothing outside can hand it
+  mail, and it is not a relay for others.
+- With `encrypt`, mail waits in the queue rather than going out
+  unencrypted when the relay offers no TLS. A login is never sent to a
+  relay that does not encrypt, unless you set `none` or `may` yourself.
+- Many relays only accept mail from a sender they know. `mail_domain`
+  should then be a domain the relay lets this login send for.
+- Names are rewritten as the mail leaves, not through `/etc/aliases`:
+  nothing is delivered on the host, so that file is never looked at.
+- Other settings in Postfix's `main.cf` are left as they are; only the
+  ones this needs are set.
+- To try it: `echo test | mail -s test root` (or `sendmail root`), then
+  `postqueue -p` for what is waiting and `journalctl -u postfix` for why.

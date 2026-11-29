@@ -1,0 +1,24 @@
+# Managed by fleetreeve (module fleetreeve.node_exporter). Changes made here are put back.
+[Unit]
+Description=Prometheus node_exporter: this host's metrics
+Documentation=https://github.com/prometheus/node_exporter
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=node_exporter
+Group=node_exporter
+ExecStart=/usr/local/bin/node_exporter --web.listen-address={{ .node_exporter_listen }} --collector.textfile.directory={{ .node_exporter_textfile_dir }}{{ range .node_exporter_flags }} {{ . }}{{ end }}
+Restart=on-failure
+RestartSec=5
+# It only reads: nothing of the system is its to change.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=yes
+ProtectControlGroups=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+
+[Install]
+WantedBy=multi-user.target

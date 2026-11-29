@@ -1,0 +1,64 @@
+# Used as:
+#   - fleetreeve.logrotate.rule: myapp
+#     paths: [/var/log/myapp/*.log]
+#     keep: 14
+#     frequency: daily
+#     postrotate: systemctl kill -s HUP myapp.service
+description: A logrotate rule for a set of log files, in a file of its own in /etc/logrotate.d.
+params:
+  ensure: {default: present, description: "present or absent."}
+  paths: {type: list, default: [], description: "The log files, as paths or patterns (/var/log/myapp/*.log). Required unless ensure is absent."}
+  frequency: {default: weekly, description: "daily, weekly, monthly or yearly."}
+  keep: {type: int, default: 4, description: "How many rotated files to keep."}
+  compress: {type: bool, default: true, description: "Compress rotated files (the newest one at the rotation after)."}
+  max_size: {default: "", description: "Also rotate when a file is larger than this, e.g. 100M, whatever its age."}
+  create: {default: "", description: "Make a new, empty log after rotating, as: mode owner group (0640 myapp adm). Empty: the program makes its own."}
+  copytruncate: {type: bool, default: false, description: "Copy the log and empty the original, for a program that cannot be told to reopen its log. A few lines may be lost."}
+  postrotate: {default: "", description: "A command to run after rotating, usually to tell the program to reopen its log."}
+
+resources:
+  - exec: 'fleetreeve.logrotate.rule[{{ .title }}]: paths is required'
+    command: 'echo "give the log files as paths" >&2; exit 1'
+    unless: "false"
+    when: ensure == "present" and not paths
+
+  # logrotate reads the rule before it replaces the old one.
+  - file: "/etc/logrotate.d/{{ .title }}"
+    content: |
+      # Managed by fleetreeve (fleetreeve.logrotate.rule). Changes made here are put back.
+      {{ .paths | join " " }} {
+          {{ .frequency }}
+          rotate {{ .keep }}
+          missingok
+          notifempty
+      {{- if .compress }}
+          compress
+          delaycompress
+      {{- end }}
+      {{- if .max_size }}
+          maxsize {{ .max_size }}
+      {{- end }}
+      {{- if .create }}
+          create {{ .create }}
+      {{- end }}
+      {{- if .copytruncate }}
+          copytruncate
+      {{- end }}
+      {{- if .postrotate }}
+          sharedscripts
+          postrotate
+              {{ .postrotate }}
+          endscript
+      {{- end }}
+      }
+    mode: 0644
+    owner: root
+    group: root
+    # logrotate reports a mistake but still ends as if all were well, so
+    # its report is what is looked at.
+    validate: 'sh -c ''out=$(logrotate --debug "$1" 2>&1); if echo "$out" | grep -q "error:"; then echo "$out" | grep "error:" >&2; exit 1; fi'' sh %s'
+    when: ensure == "present" and paths
+
+  - file: "/etc/logrotate.d/{{ .title }}"
+    ensure: absent
+    when: ensure != "present"

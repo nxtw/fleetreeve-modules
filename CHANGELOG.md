@@ -2,6 +2,24 @@
 
 What changed in each tagged version of this repository, per module.
 
+## v0.10.0
+
+Five more modules:
+
+- `fleetreeve.journald` 0.1.0: the journal on disk, with a limit on the
+  space and the age of what it keeps.
+- `fleetreeve.logrotate` 0.1.0: logrotate and its timer, and the type
+  `fleetreeve.logrotate.rule`; a rule with a mistake in it is refused.
+- `fleetreeve.fail2ban` 0.1.0: fail2ban with the sshd jail, reading the
+  journal; bans through firewalld on the Red Hat family and nftables on
+  Debian and Ubuntu.
+- `fleetreeve.mail` 0.1.0: Postfix that only sends - everything to your
+  relay, with a login if it wants one, and root's mail to an address of
+  yours.
+- `fleetreeve.node_exporter` 0.1.0: node_exporter from the project's
+  release, checked against a checksum before it is unpacked, as a
+  service under a user of its own.
+
 ## v0.9.0
 
 Six modules for what nearly every host needs:

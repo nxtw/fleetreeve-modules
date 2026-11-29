@@ -1,0 +1,21 @@
+# logrotate, run daily by its timer, and the rules in `logrotate_rules`.
+resources:
+  - package: logrotate
+
+  - service: logrotate.timer
+    ensure: running
+    enabled: true
+    require: package[logrotate]
+
+  - fleetreeve.logrotate.rule: '{{ required "logrotate_rules: every rule needs a name" (index .item "name") }}'
+    each: "{{ .logrotate_rules }}"
+    ensure: '{{ index .item "ensure" | default "present" }}'
+    paths: '{{ index .item "paths" | default (list) }}'
+    frequency: '{{ index .item "frequency" | default "weekly" }}'
+    keep: '{{ index .item "keep" | default 4 }}'
+    compress: '{{ if defined "item.compress" }}{{ .item.compress }}{{ else }}true{{ end }}'
+    max_size: '{{ index .item "max_size" | default "" }}'
+    create: '{{ index .item "create" | default "" }}'
+    copytruncate: '{{ index .item "copytruncate" | default false }}'
+    postrotate: '{{ index .item "postrotate" | default "" }}'
+    require: package[logrotate]

@@ -1,0 +1,12 @@
+name: fleetreeve.journald
+version: 0.1.0
+description: The systemd journal - kept across reboots, and kept from filling the disk.
+
+# Defaults; a project's data overrides them. See README.md.
+vars:
+  journald_storage: persistent       # persistent: on disk, kept across reboots. volatile: in memory only. auto: the distribution's way
+  journald_max_use: 1G               # the most disk space the journal may take
+  journald_keep_free: ""             # space to leave free on its disk, e.g. 2G; empty: journald's own rule
+  journald_max_age: ""               # drop entries older than this, e.g. 1month; empty: keep until max_use
+  journald_forward_to_syslog: false  # also hand every entry to a syslog daemon
+  journald_settings: {}              # further settings for [Journal], as name: value

@@ -1,0 +1,43 @@
+# fail2ban: the package, its jails, the service.
+resources:
+  - exec: fleetreeve.fail2ban supports the Red Hat and Debian families only
+    command: 'echo "this host is {{ .facts.os.pretty }}" >&2; exit 1'
+    unless: "false"
+    when: facts.os.family != "redhat" and facts.os.family != "debian"
+
+  # On the Red Hat family fail2ban is in EPEL. Only the server and its
+  # firewalld part: the package called fail2ban also brings a mail server.
+  - package: epel-release
+    when: facts.os.family == "redhat"
+
+  - package: fail2ban-server
+    require: package[epel-release]
+    when: facts.os.family == "redhat"
+
+  - package: fail2ban-firewalld
+    require: package[fail2ban-server]
+    when: facts.os.family == "redhat"
+
+  - package: fail2ban
+    when: facts.os.family == "debian"
+
+  # Reads the journal through this; Debian does not always bring it along.
+  - package: python3-systemd
+    when: facts.os.family == "debian"
+
+  # What addresses are shut out with there, unless you chose another way.
+  - package: nftables
+    when: facts.os.family == "debian" and not fail2ban_banaction
+
+  - file: /etc/fail2ban/jail.d/90-fleetreeve.local
+    template: ../templates/jail.local.tmpl
+    mode: 0644
+    owner: root
+    group: root
+    require: 'package[{{ if eq .facts.os.family "redhat" }}fail2ban-server{{ else }}fail2ban{{ end }}]'
+    notify: service[fail2ban]
+
+  - service: fail2ban
+    ensure: running
+    enabled: true
+    require: file[/etc/fail2ban/jail.d/90-fleetreeve.local]

@@ -1,0 +1,66 @@
+# node_exporter: a user of its own, the binary from the project's release,
+# a service.
+resources:
+  - exec: 'fleetreeve.node_exporter has no checksum for {{ .facts.arch }}'
+    command: 'echo "node_exporter_checksums has no entry for {{ .facts.arch }}: add the SHA-256 of node_exporter-{{ .node_exporter_version }}.linux-{{ .facts.arch }}.tar.gz" >&2; exit 1'
+    unless: "false"
+    when: not defined(print("node_exporter_checksums.", facts.arch))
+
+  - user: node_exporter
+    system: true
+    shell: /usr/sbin/nologin
+    home: /var/lib/node_exporter
+    create_home: false
+    comment: Prometheus node_exporter
+
+  - file: /var/lib/node_exporter
+    ensure: directory
+    mode: 0755
+
+  # Where your own jobs put metrics: world-readable, written by root.
+  - file: "{{ .node_exporter_textfile_dir }}"
+    ensure: directory
+    mode: 0755
+    require: file[/var/lib/node_exporter]
+
+  # The archive is fetched, checked against the checksum in this module's
+  # variables, and only then unpacked. Nothing is installed from an
+  # archive that is not exactly the one that was published.
+  - exec: fleetreeve.node_exporter installs the binary
+    command: |
+      set -e
+      v="{{ .node_exporter_version }}"; a="{{ .facts.arch }}"
+      f="node_exporter-$v.linux-$a.tar.gz"; u="{{ .node_exporter_url }}/v$v/$f"
+      t=$(mktemp -d); trap 'rm -rf "$t"' EXIT
+      if command -v curl >/dev/null 2>&1; then curl -fsSL -o "$t/$f" "$u"; else wget -q -O "$t/$f" "$u"; fi
+      echo "{{ get (print "node_exporter_checksums." .facts.arch) "none" }}  $t/$f" | sha256sum -c - >/dev/null || { echo "$f does not match its checksum: not installed" >&2; exit 1; }
+      tar -xzf "$t/$f" -C "$t"
+      install -m 0755 -o root -g root "$t/node_exporter-$v.linux-$a/node_exporter" /usr/local/bin/node_exporter.new
+      mv -f /usr/local/bin/node_exporter.new /usr/local/bin/node_exporter
+    unless: '/usr/local/bin/node_exporter --version 2>&1 | grep -q "version {{ .node_exporter_version }} "'
+    timeout: 600
+    notify: service[node_exporter]
+    when: defined(print("node_exporter_checksums.", facts.arch))
+
+  - file: /etc/systemd/system/node_exporter.service
+    template: ../templates/node_exporter.service.tmpl
+    mode: 0644
+    owner: root
+    group: root
+    notify:
+      - exec[fleetreeve.node_exporter has systemd read the unit]
+      - service[node_exporter]
+
+  - exec: fleetreeve.node_exporter has systemd read the unit
+    command: systemctl daemon-reload
+    refreshonly: true
+
+  - service: node_exporter
+    ensure: running
+    enabled: true
+    require:
+      - user[node_exporter]
+      - "file[{{ .node_exporter_textfile_dir }}]"
+      - file[/etc/systemd/system/node_exporter.service]
+      - exec[fleetreeve.node_exporter has systemd read the unit]
+      - exec[fleetreeve.node_exporter installs the binary]

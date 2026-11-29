@@ -1,0 +1,14 @@
+name: fleetreeve.mail
+version: 0.1.0
+description: Outgoing mail for a host - everything it sends goes to your mail relay, and root's mail to you.
+
+# Defaults; a project's data overrides them. See README.md.
+vars:
+  mail_relay: ""                     # your mail server or provider: smtp.example.com. Required
+  mail_relay_port: 587
+  mail_relay_tls: encrypt            # encrypt: only over TLS. may: TLS when offered. none: never
+  mail_relay_user: ""                # a login at the relay, if it wants one ...
+  mail_relay_password: ""            # ... and its password; keep it encrypted in your data
+  mail_domain: ""                    # the domain mail is sent from (root@<this>); empty: the host's own
+  mail_root_to: ""                   # where mail for root goes: you@example.com
+  mail_aliases: {}                   # other local names and where their mail goes, as name: address

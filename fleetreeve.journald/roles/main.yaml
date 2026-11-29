@@ -1,0 +1,35 @@
+# The journal's settings, in a drop-in of their own; journald's main file
+# stays the distribution's.
+resources:
+  - file: /etc/systemd/journald.conf.d
+    ensure: directory
+    mode: 0755
+
+  - file: /etc/systemd/journald.conf.d/90-fleetreeve.conf
+    content: |
+      # Managed by fleetreeve (module fleetreeve.journald). Changes made here are put back.
+      [Journal]
+      Storage={{ .journald_storage }}
+      SystemMaxUse={{ .journald_max_use }}
+      RuntimeMaxUse={{ .journald_max_use }}
+      {{- if .journald_keep_free }}
+      SystemKeepFree={{ .journald_keep_free }}
+      {{- end }}
+      {{- if .journald_max_age }}
+      MaxRetentionSec={{ .journald_max_age }}
+      {{- end }}
+      ForwardToSyslog={{ if .journald_forward_to_syslog }}yes{{ else }}no{{ end }}
+      {{- range $name, $value := .journald_settings }}
+      {{ $name }}={{ $value }}
+      {{- end }}
+    mode: 0644
+    owner: root
+    group: root
+    require: file[/etc/systemd/journald.conf.d]
+    notify: exec[fleetreeve.journald has journald read its settings]
+
+  # Restarting journald loses nothing: what services write meanwhile is
+  # held for it. With storage on disk, what is in memory is written out.
+  - exec: fleetreeve.journald has journald read its settings
+    command: 'systemctl restart systemd-journald{{ if eq .journald_storage "persistent" }} && journalctl --flush{{ end }}'
+    refreshonly: true

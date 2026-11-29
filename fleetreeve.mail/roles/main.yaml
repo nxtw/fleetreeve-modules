@@ -1,0 +1,103 @@
+# Postfix as a "null client": it accepts mail from this host only, keeps
+# none, and hands everything to the relay.
+resources:
+  - exec: fleetreeve.mail needs mail_relay
+    command: 'echo "set mail_relay to the server that takes this host''s mail" >&2; exit 1'
+    unless: "false"
+    when: not mail_relay
+
+  - package: postfix
+
+  # For a relay that wants a login.
+  - package: cyrus-sasl-plain
+    when: mail_relay_user and facts.os.family == "redhat"
+
+  - package: libsasl2-modules
+    when: mail_relay_user and facts.os.family == "debian"
+
+  # --- Only from this host, nothing kept here, everything to the relay ----
+  - fleetreeve.mail.setting: inet_interfaces
+    value: loopback-only
+    require: package[postfix]
+    notify: exec[fleetreeve.mail restarts Postfix]
+
+  - fleetreeve.mail.setting: mydestination
+    value: ""
+    require: package[postfix]
+    notify: service[postfix]
+
+  - fleetreeve.mail.setting: relayhost
+    value: "[{{ .mail_relay }}]:{{ .mail_relay_port }}"
+    require: package[postfix]
+    notify: service[postfix]
+    when: mail_relay
+
+  - fleetreeve.mail.setting: myorigin
+    value: "{{ .mail_domain }}"
+    require: package[postfix]
+    notify: service[postfix]
+    when: mail_domain
+
+  - fleetreeve.mail.setting: smtp_tls_security_level
+    value: "{{ .mail_relay_tls }}"
+    require: package[postfix]
+    notify: service[postfix]
+
+  # --- The login at the relay ------------------------------------------------
+  - file: /etc/postfix/fleetreeve-relay-login
+    content: "# Managed by fleetreeve (module fleetreeve.mail).\n[{{ .mail_relay }}]:{{ .mail_relay_port }} {{ .mail_relay_user }}:{{ .mail_relay_password }}\n"
+    mode: 0600
+    owner: root
+    group: root
+    sensitive: true
+    require: package[postfix]
+    notify: service[postfix]
+    when: mail_relay_user
+
+  - file: /etc/postfix/fleetreeve-relay-login
+    ensure: absent
+    when: not mail_relay_user
+
+  - fleetreeve.mail.setting: smtp_sasl_auth_enable
+    value: '{{ if .mail_relay_user }}yes{{ else }}no{{ end }}'
+    require: package[postfix]
+    notify: service[postfix]
+
+  - fleetreeve.mail.setting: smtp_sasl_password_maps
+    value: '{{ if .mail_relay_user }}texthash:/etc/postfix/fleetreeve-relay-login{{ end }}'
+    require: package[postfix]
+    notify: service[postfix]
+
+  # A login is only ever sent as itself: never anonymously, and with a
+  # relay that must be encrypted never in the clear.
+  - fleetreeve.mail.setting: smtp_sasl_security_options
+    value: noanonymous
+    require: package[postfix]
+    notify: service[postfix]
+
+  # --- Where mail for local names goes ---------------------------------------
+  # Nothing is delivered on this host, so /etc/aliases is never looked
+  # at; names are rewritten on the way out instead.
+  - file: /etc/postfix/fleetreeve-aliases
+    content: "# Managed by fleetreeve (module fleetreeve.mail). Changes made here are put back.\n{{ if .mail_root_to }}root {{ .mail_root_to }}\n{{ end }}{{ range $name, $to := .mail_aliases }}{{ $name }} {{ $to }}\n{{ end }}"
+    mode: 0644
+    owner: root
+    group: root
+    require: package[postfix]
+    notify: service[postfix]
+
+  - fleetreeve.mail.setting: virtual_alias_maps
+    value: texthash:/etc/postfix/fleetreeve-aliases
+    require: file[/etc/postfix/fleetreeve-aliases]
+    notify: service[postfix]
+
+  - service: postfix
+    ensure: running
+    enabled: true
+    require: package[postfix]
+
+  # Which addresses Postfix listens on is only read at a start.
+  - exec: fleetreeve.mail restarts Postfix
+    command: systemctl restart postfix
+    refreshonly: true
+    require: service[postfix]

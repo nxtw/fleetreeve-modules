@@ -1,0 +1,23 @@
+# Managed by fleetreeve (module fleetreeve.fail2ban). Changes made here are put back.
+[DEFAULT]
+maxretry = {{ .fail2ban_maxretry }}
+findtime = {{ .fail2ban_findtime }}
+bantime = {{ .fail2ban_bantime }}
+ignoreip = 127.0.0.1/8 ::1{{ range .fail2ban_ignore }} {{ . }}{{ end }}
+# Read the journal: on current systems sshd and most others log nowhere else.
+backend = systemd
+{{- if .fail2ban_banaction }}
+banaction = {{ .fail2ban_banaction }}
+{{- else if eq .facts.os.family "debian" }}
+# nftables is what Debian and Ubuntu come with; fail2ban's own default
+# there needs iptables, which a current installation may not have.
+banaction = nftables
+banaction_allports = nftables[type=allports]
+{{- end }}
+{{ range .fail2ban_jails }}
+[{{ . }}]
+enabled = true
+{{ end }}
+{{- if .fail2ban_extra }}
+{{ .fail2ban_extra }}
+{{ end }}

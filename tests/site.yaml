@@ -67,6 +67,22 @@ vars:
   updates_reboot: true
   ufw_allow: [22/tcp, 80/tcp, "6000:6007/udp"]
 
+  journald_max_age: 1month
+  journald_settings: {MaxFileSec: 1week}
+  logrotate_rules:
+    - {name: myapp, paths: ["/var/log/myapp/*.log"], keep: 14, frequency: daily, postrotate: "systemctl kill -s HUP myapp.service"}
+    - {name: gone, ensure: absent}
+  fail2ban_ignore: [10.0.0.0/8]
+  fail2ban_bantime: 1d
+  mail_relay: smtp.example.com
+  mail_relay_user: hosts@example.com
+  mail_relay_password: not-a-real-one
+  mail_domain: example.com
+  mail_root_to: ops@example.com
+  mail_aliases: {backup: ops@example.com}
+  node_exporter_listen: "127.0.0.1:9100"
+  node_exporter_flags: ["--collector.systemd"]
+
   accounts_groups: [admins]
   accounts:
     - name: alice
@@ -97,6 +113,11 @@ include:
   - module: fleetreeve.sysctl
   - module: fleetreeve.ufw
     when: facts.os.family == "debian"
+  - module: fleetreeve.journald
+  - module: fleetreeve.logrotate
+  - module: fleetreeve.fail2ban
+  - module: fleetreeve.mail
+  - module: fleetreeve.node_exporter
   - module: fleetreeve.docker
   - module: fleetreeve.homeassistant
 
@@ -166,3 +187,10 @@ resources:
     ensure: closed
     require: package[ufw]
     when: facts.os.family == "debian"
+
+  - fleetreeve.logrotate.rule: direct
+    paths: [/var/log/direct.log]
+    create: "0640 root adm"
+    max_size: 50M
+    copytruncate: true
+    require: package[logrotate]

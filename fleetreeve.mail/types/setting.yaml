@@ -1,0 +1,10 @@
+# Used by this module's role:   - fleetreeve.mail.setting: relayhost
+#                                 value: "[smtp.example.com]:587"
+description: One setting in Postfix's main.cf, set with postconf.
+params:
+  value: {default: "", description: "The value; empty is a value too."}
+
+resources:
+  - exec: "fleetreeve.mail sets {{ .title }}"
+    command: 'postconf -e "{{ .title }} = {{ .value }}"'
+    unless: '[ "$(postconf -h {{ .title }} 2>/dev/null)" = "{{ .value }}" ]'
