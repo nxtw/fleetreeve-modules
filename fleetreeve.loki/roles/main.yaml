@@ -1,0 +1,104 @@
+# Loki: a user of its own, the binary from the project's release, its
+# configuration, a service - and an offer of itself to Grafana.
+resources:
+  - exec: 'fleetreeve.loki has no checksum for {{ .facts.arch }}'
+    command: 'echo "loki_checksums has no entry for {{ .facts.arch }}: add the SHA-256 of loki-linux-{{ .facts.arch }}.zip of version {{ .loki_version }}" >&2; exit 1'
+    unless: "false"
+    when: not defined(print("loki_checksums.", facts.arch))
+
+  - user: loki
+    system: true
+    shell: /usr/sbin/nologin
+    home: "{{ .loki_data_dir }}"
+    create_home: false
+    comment: Loki
+
+  # The logs themselves. Only Loki reads them: they are whatever your
+  # hosts wrote down, and that is not for everyone.
+  - file: "{{ .loki_data_dir }}"
+    ensure: directory
+    mode: 0750
+    owner: loki
+    group: loki
+    require: user[loki]
+
+  - file: /etc/loki
+    ensure: directory
+    mode: 0755
+
+  # The archive is fetched, checked against the checksum in this module's
+  # variables, and only then unpacked. It is a zip file: unzip opens it,
+  # or python3 where there is no unzip.
+  - exec: fleetreeve.loki installs the binary
+    command: |
+      set -e
+      v="{{ .loki_version }}"; a="{{ .facts.arch }}"
+      f="loki-linux-$a.zip"; u="{{ .loki_url }}/v$v/$f"
+      t=$(mktemp -d); trap 'rm -rf "$t"' EXIT
+      if command -v curl >/dev/null 2>&1; then curl -fsSL -o "$t/$f" "$u"; else wget -q -O "$t/$f" "$u"; fi
+      echo "{{ get (print "loki_checksums." .facts.arch) "none" }}  $t/$f" | sha256sum -c - >/dev/null || { echo "$f does not match its checksum: not installed" >&2; exit 1; }
+      if command -v unzip >/dev/null 2>&1; then unzip -q "$t/$f" -d "$t"
+      elif command -v python3 >/dev/null 2>&1; then python3 -m zipfile -e "$t/$f" "$t"
+      else echo "Loki's release is a zip file, and this host has neither unzip nor python3 to open it: install unzip" >&2; exit 1; fi
+      install -m 0755 -o root -g root "$t/loki-linux-$a" /usr/local/bin/loki.new
+      mv -f /usr/local/bin/loki.new /usr/local/bin/loki
+    unless: '/usr/local/bin/loki --version 2>&1 | grep -q "version {{ .loki_version }} "'
+    timeout: 900
+    notify: service[loki]
+    when: defined(print("loki_checksums.", facts.arch))
+
+  # Loki reads the new file itself before it replaces the old one.
+  - file: /etc/loki/loki.yaml
+    template: ../templates/loki.yaml.tmpl
+    mode: 0644
+    owner: root
+    group: root
+    validate: /usr/local/bin/loki -verify-config -config.file=%s
+    require:
+      - file[/etc/loki]
+      - exec[fleetreeve.loki installs the binary]
+    notify: service[loki]
+    when: loki_manage_config
+
+  - file: /etc/systemd/system/loki.service
+    template: ../templates/loki.service.tmpl
+    mode: 0644
+    owner: root
+    group: root
+    notify:
+      - exec[fleetreeve.loki has systemd read the unit]
+      - service[loki]
+
+  - exec: fleetreeve.loki has systemd read the unit
+    command: systemctl daemon-reload
+    refreshonly: true
+
+  - service: loki
+    ensure: running
+    enabled: true
+    require:
+      - "file[{{ .loki_data_dir }}]"
+      - file[/etc/loki]
+      - exec[fleetreeve.loki installs the binary]
+      - file[/etc/systemd/system/loki.service]
+      - exec[fleetreeve.loki has systemd read the unit]
+
+  # --- For Grafana to find it ----------------------------------------------
+  # Not applied here: offered to the hosts that collect this tag. A Loki
+  # that only listens on its own host is offered at that address, for a
+  # Grafana on the same host; one that listens on the network, by the
+  # host's address or name.
+  - file: "/etc/grafana/provisioning/datasources/loki-{{ .host.name }}.yaml"
+    content: |
+      # Managed by fleetreeve (exported by {{ .host.name }}, module fleetreeve.loki).
+      apiVersion: 1
+      datasources:
+        - name: Loki
+          type: loki
+          uid: loki
+          access: proxy
+          url: "http://{{ if or (hasPrefix "127." .loki_listen) (hasPrefix "localhost" .loki_listen) }}127.0.0.1{{ else }}{{ .host.address | default .host.name }}{{ end }}:{{ index (split ":" .loki_listen) (sub (len (split ":" .loki_listen)) 1) }}"
+          editable: false
+    mode: 0644
+    export: "{{ .loki_grafana }}"
+    when: loki_grafana

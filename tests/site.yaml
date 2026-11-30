@@ -84,6 +84,9 @@ vars:
   node_exporter_export: prometheus
   prometheus_retention: 30d
   prometheus_grafana: grafana
+  loki_grafana: grafana
+  loki_listen: ":3100"
+  loki_retention: 168h
   alertmanager_prometheus: prometheus
   alertmanager_grafana: grafana
   alertmanager_external_url: https://alerts.example.com
@@ -160,6 +163,7 @@ include:
   - module: fleetreeve.prometheus
   - module: fleetreeve.grafana
   - module: fleetreeve.alertmanager
+  - module: fleetreeve.loki
   - module: fleetreeve.postgresql
   - module: fleetreeve.backup
   - module: fleetreeve.acme

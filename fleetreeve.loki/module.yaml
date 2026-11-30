@@ -1,0 +1,30 @@
+name: fleetreeve.loki
+version: 0.1.0
+description: Loki - the logs of your hosts in one place, from the project's own release; Grafana finds it by itself.
+
+# Defaults; a project's data overrides them. See README.md.
+# Needs fleetreeve 0.1.6 or newer: it offers itself to Grafana by an exported resource.
+vars:
+  loki_version: "3.7.11"
+  loki_checksums:                    # SHA-256 of that version's archives, as its release publishes them (SHA256SUMS)
+    amd64: 85063c20203a7c1f24c2eaab3b057ae088a849118a1ee7828351785ce195af79
+    arm64: d298898ecc1452337db75a5eef71250a541d1d18b8277730ce5987920ec8d1e3
+  loki_listen: "127.0.0.1:3100"      # address and port. It has no login: see README.md before opening it up (":3100")
+  loki_retention: 744h               # how long logs are kept (31 days); "0" keeps them for ever
+  loki_data_dir: /var/lib/loki       # where the logs are kept
+  loki_log_level: warn               # what Loki says about itself: debug, info, warn or error
+  loki_grafana: ""                   # a tag: offer it as a data source to the Grafana that collects it ("grafana")
+
+  # Limits on what is taken in, per second and at once. Loki's own
+  # defaults suit a few hosts; raise them when logs are refused.
+  loki_ingestion_rate_mb: 8
+  loki_ingestion_burst_mb: 16
+
+  # The day from which logs are stored in the layout this module writes.
+  # It must never change once Loki holds logs: logs from before it would
+  # no longer be found.
+  loki_schema_from: "2024-01-01"
+
+  loki_manage_config: true           # false: /etc/loki/loki.yaml is a file of your own (see README.md)
+  loki_flags: []                     # further flags
+  loki_url: https://github.com/grafana/loki/releases/download   # or a mirror of it

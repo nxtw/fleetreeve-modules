@@ -2,6 +2,17 @@
 
 What changed in each tagged version of this repository, per module.
 
+## v0.17.0
+
+- New: **`fleetreeve.loki`** - Loki from the project's release, verified
+  by checksum: the logs of your hosts in one place. One Loki on one
+  host, its logs in files there, kept for 31 days unless you say
+  otherwise. It listens on the host itself only, since it has no login;
+  its configuration is checked by Loki before it is used. It offers
+  itself to Grafana as a data source by export (`loki_grafana`). It
+  keeps logs and does not collect them: an agent on each host has to
+  send them.
+
 ## v0.16.1
 
 - `fleetreeve.firewalld` 0.2.1: a port with `source` that was also open

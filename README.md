@@ -23,6 +23,7 @@ itself.
 | [`fleetreeve.prometheus`](fleetreeve.prometheus) | Prometheus itself, with its targets collected from what hosts export | `main` | `fleetreeve.prometheus.target` |
 | [`fleetreeve.grafana`](fleetreeve.grafana) | Grafana, with a password of its own, data sources and dashboards as files | `main` | |
 | [`fleetreeve.alertmanager`](fleetreeve.alertmanager) | Alertmanager: takes Prometheus's alerts and sends them where you say | `main` | |
+| [`fleetreeve.loki`](fleetreeve.loki) | Loki: the logs of your hosts in one place, to read in Grafana | `main` | |
 | [`fleetreeve.sshd`](fleetreeve.sshd) | the OpenSSH server, hardened with a drop-in that is checked before it goes live | `main` | `fleetreeve.sshd.config` |
 | [`fleetreeve.accounts`](fleetreeve.accounts) | people's accounts, with their SSH keys and sudo rights, from data | `main` | `fleetreeve.accounts.user`, `.authorized_keys` |
 | [`fleetreeve.selinux`](fleetreeve.selinux) | SELinux booleans, port labels and file contexts as resources of their own | `main` | `fleetreeve.selinux.boolean`, `.port`, `.fcontext` |

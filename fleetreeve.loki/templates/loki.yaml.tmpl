@@ -1,0 +1,49 @@
+# Managed by fleetreeve (module fleetreeve.loki). Changes made here are put back.
+# One Loki on one host, its logs in files on that host.
+auth_enabled: false
+
+server:
+  http_listen_address: {{ toJson (join ":" (slice (split ":" .loki_listen) 0 (sub (len (split ":" .loki_listen)) 1))) }}
+  http_listen_port: {{ index (split ":" .loki_listen) (sub (len (split ":" .loki_listen)) 1) }}
+  # Loki's parts talk to each other here; there are no others, so nobody
+  # else needs to reach it.
+  grpc_listen_address: 127.0.0.1
+  grpc_listen_port: 9096
+  log_level: {{ .loki_log_level }}
+
+common:
+  instance_addr: 127.0.0.1
+  path_prefix: {{ .loki_data_dir }}
+  replication_factor: 1
+  ring:
+    kvstore:
+      store: inmemory
+  storage:
+    filesystem:
+      chunks_directory: {{ .loki_data_dir }}/chunks
+      rules_directory: {{ .loki_data_dir }}/rules
+
+schema_config:
+  configs:
+    - from: {{ toJson .loki_schema_from }}
+      store: tsdb
+      object_store: filesystem
+      schema: v13
+      index:
+        prefix: index_
+        period: 24h
+
+limits_config:
+  retention_period: {{ .loki_retention }}
+  ingestion_rate_mb: {{ .loki_ingestion_rate_mb }}
+  ingestion_burst_size_mb: {{ .loki_ingestion_burst_mb }}
+
+# Old logs are removed by the compactor, when there is a time to keep them for.
+compactor:
+  working_directory: {{ .loki_data_dir }}/compactor
+  retention_enabled: {{ if or (eq (print .loki_retention) "0") (eq (print .loki_retention) "0s") }}false{{ else }}true{{ end }}
+  delete_request_store: filesystem
+
+# Nothing about this installation is reported to the makers.
+analytics:
+  reporting_enabled: false

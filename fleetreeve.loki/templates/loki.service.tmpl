@@ -1,0 +1,28 @@
+# Managed by fleetreeve (module fleetreeve.loki). Changes made here are put back.
+[Unit]
+Description=Loki: the logs of your hosts in one place
+Documentation=https://grafana.com/docs/loki/latest/
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=loki
+Group=loki
+ExecStart=/usr/local/bin/loki -config.file=/etc/loki/loki.yaml{{ range .loki_flags }} {{ . }}{{ end }}
+Restart=on-failure
+RestartSec=5
+# It keeps many files open at once.
+LimitNOFILE=65536
+# Time to write what it holds in memory before it is stopped.
+TimeoutStopSec=60
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths={{ .loki_data_dir }}
+ProtectHome=yes
+PrivateTmp=yes
+ProtectControlGroups=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+
+[Install]
+WantedBy=multi-user.target
