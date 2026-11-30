@@ -83,6 +83,12 @@ the version is changed and the checksums are forgotten.
 
 ## Things to know
 
+- **Taking it off a host again.** Take the module out of the host's
+  configuration (or the host out of the group that gets it) and the next
+  run stops the service and removes the program, the unit, the
+  configuration and the user. It takes fleetreeve 0.4.0. The data
+  directory is kept when there is something in it; remove it yourself
+  when the data may go.
 - **The metrics are open to whoever can reach the port**: there is no
   login. They say a good deal about the host. Open the port in the
   firewall for your Prometheus server only -

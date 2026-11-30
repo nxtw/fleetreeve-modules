@@ -38,6 +38,8 @@ resources:
       install -m 0755 -o root -g root "$t/node_exporter-$v.linux-$a/node_exporter" /usr/local/bin/node_exporter.new
       mv -f /usr/local/bin/node_exporter.new /usr/local/bin/node_exporter
     unless: '/usr/local/bin/node_exporter --version 2>&1 | grep -q "version {{ .node_exporter_version }} "'
+    # Taken from a host again when the module is (fleetreeve 0.4.0 and later).
+    undo: rm -f /usr/local/bin/node_exporter
     timeout: 600
     notify: service[node_exporter]
     when: defined(print("node_exporter_checksums.", facts.arch))

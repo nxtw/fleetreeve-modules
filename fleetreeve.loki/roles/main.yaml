@@ -43,6 +43,8 @@ resources:
       install -m 0755 -o root -g root "$t/loki-linux-$a" /usr/local/bin/loki.new
       mv -f /usr/local/bin/loki.new /usr/local/bin/loki
     unless: '/usr/local/bin/loki --version 2>&1 | grep -q "version {{ .loki_version }} "'
+    # Taken from a host again when the module is (fleetreeve 0.4.0 and later).
+    undo: rm -f /usr/local/bin/loki
     timeout: 900
     notify: service[loki]
     when: defined(print("loki_checksums.", facts.arch))

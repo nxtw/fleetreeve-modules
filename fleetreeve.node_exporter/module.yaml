@@ -1,5 +1,5 @@
 name: fleetreeve.node_exporter
-version: 0.2.0
+version: 0.2.1
 description: Prometheus node_exporter - a host's metrics, from the project's own release, verified.
 
 # Defaults; a project's data overrides them. See README.md.

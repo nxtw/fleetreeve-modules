@@ -165,6 +165,12 @@ proxy in front that asks for a login. On a host without a firewall,
 
 ## Things to know
 
+- **Taking it off a host again.** Take the module out of the host's
+  configuration (or the host out of the group that gets it) and the next
+  run stops the service and removes the program, the unit, the
+  configuration and the user. It takes fleetreeve 0.4.0. The data
+  directory is kept when there is something in it; remove it yourself
+  when the data may go.
 - **The server has to reach what it scrapes.** `node_exporter` must
   listen on the network (`node_exporter_listen: ":9100"`, its default),
   and a firewall on the host must let the Prometheus server in on that

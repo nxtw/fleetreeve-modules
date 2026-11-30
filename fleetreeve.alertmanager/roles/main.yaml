@@ -47,6 +47,8 @@ resources:
           mv -f "/usr/local/bin/$b.new" "/usr/local/bin/$b"
       done
     unless: '/usr/local/bin/alertmanager --version 2>&1 | grep -q "version {{ .alertmanager_version }} " && test -x /usr/local/bin/amtool'
+    # Taken from a host again when the module is (fleetreeve 0.4.0 and later).
+    undo: rm -f /usr/local/bin/alertmanager /usr/local/bin/amtool
     timeout: 900
     notify: exec[fleetreeve.alertmanager restarts for new binaries]
     when: defined(print("alertmanager_checksums.", facts.arch))

@@ -2,6 +2,19 @@
 
 What changed in each tagged version of this repository, per module.
 
+## v0.18.0
+
+Needs fleetreeve 0.4.0 or later: these modules use `undo`, which earlier
+versions do not know.
+
+- `fleetreeve.prometheus` 0.3.1, `fleetreeve.alertmanager` 0.2.1,
+  `fleetreeve.loki` 0.1.1, `fleetreeve.node_exporter` 0.2.1: **a host the
+  module is taken from is left clean.** The programs the module
+  installed under `/usr/local/bin` are removed; with fleetreeve 0.4.0 the
+  service is stopped first, and its unit, configuration and user go as
+  well. What the service collected stays: the data directory is kept
+  when there is something in it, and is yours to remove.
+
 ## v0.17.0
 
 - New: **`fleetreeve.loki`** - Loki from the project's release, verified

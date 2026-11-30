@@ -1,5 +1,5 @@
 name: fleetreeve.prometheus
-version: 0.3.0
+version: 0.3.1
 description: Prometheus - the server, from the project's own release, with its targets collected from what hosts export.
 
 # Defaults; a project's data overrides them. See README.md.

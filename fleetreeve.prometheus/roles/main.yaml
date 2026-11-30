@@ -40,6 +40,8 @@ resources:
           mv -f "/usr/local/bin/$b.new" "/usr/local/bin/$b"
       done
     unless: '/usr/local/bin/prometheus --version 2>&1 | grep -q "version {{ .prometheus_version }} " && test -x /usr/local/bin/promtool'
+    # Taken from a host again when the module is (fleetreeve 0.4.0 and later).
+    undo: rm -f /usr/local/bin/prometheus /usr/local/bin/promtool
     timeout: 900
     notify: exec[fleetreeve.prometheus restarts for new binaries]
     when: defined(print("prometheus_checksums.", facts.arch))

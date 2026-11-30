@@ -1,5 +1,5 @@
 name: fleetreeve.loki
-version: 0.1.0
+version: 0.1.1
 description: Loki - the logs of your hosts in one place, from the project's own release; Grafana finds it by itself.
 
 # Defaults; a project's data overrides them. See README.md.

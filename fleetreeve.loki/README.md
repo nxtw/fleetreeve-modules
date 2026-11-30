@@ -106,6 +106,12 @@ loki_checksums:
 
 ## Things to know
 
+- **Taking it off a host again.** Take the module out of the host's
+  configuration (or the host out of the group that gets it) and the next
+  run stops the service and removes the program, the unit, the
+  configuration and the user. It takes fleetreeve 0.4.0. The data
+  directory is kept when there is something in it; remove it yourself
+  when the data may go.
 - **A configuration of your own:** with `loki_manage_config: false` this
   module leaves `/etc/loki/loki.yaml` to you. Declare it with `source:`
   and `notify: service[loki]`. `loki_listen` still decides what Grafana is

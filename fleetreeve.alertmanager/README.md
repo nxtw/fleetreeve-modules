@@ -144,6 +144,12 @@ firewall. The export follows: an Alertmanager on localhost is offered as
 
 ## Things to know
 
+- **Taking it off a host again.** Take the module out of the host's
+  configuration (or the host out of the group that gets it) and the next
+  run stops the service and removes the program, the unit, the
+  configuration and the user. It takes fleetreeve 0.4.0. The data
+  directory is kept when there is something in it; remove it yourself
+  when the data may go.
 - **Message templates of your own** are files you put in
   `/etc/alertmanager/templates/*.tmpl` (with `source:`, they are full of
   `{{ }}`). Text with `{{ }}` cannot be in a variable, so a receiver that
