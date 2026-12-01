@@ -1,5 +1,5 @@
 name: fleetreeve.timezone
-version: 0.1.0
+version: 0.1.1
 description: The time zone of a host.
 
 vars:

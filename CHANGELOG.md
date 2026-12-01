@@ -2,6 +2,44 @@
 
 What changed in each tagged version of this repository, per module.
 
+## v0.19.0
+
+Needs fleetreeve 0.5.0 or later, which refuses a module that does not say
+how its work is undone. Every module here now does, and every module's
+version went up by one.
+
+- **All modules: off a host again, cleanly.** Take a module out of a
+  host's configuration, or the host out of the group that gets it, and
+  the next run removes what the module put there. Each README says under
+  "Things to know" what goes and what stays.
+- **Types that are removed when they leave the configuration**, on a
+  host where fleetreeve made them: `fleetreeve.firewalld.port` and
+  `fleetreeve.ufw.port` (closed again), `fleetreeve.selinux.port` and
+  `.fcontext`, `fleetreeve.postgresql.setting` (back to the default) and
+  `.access`, `fleetreeve.acme.certificate` (the certificate and its key),
+  `fleetreeve.gitlab_runner.runner` (unregistered),
+  `fleetreeve.docker.project` (containers and networks),
+  `fleetreeve.accounts.authorized_keys`.
+- **Types that stay, because they are data:**
+  `fleetreeve.postgresql.database` and `.role`. With `remove: all` on
+  the resource they are dropped. The volumes of a
+  `fleetreeve.docker.project` stay too; `remove: all` takes those that
+  Compose made for the project.
+- **Stays as last set:** `fleetreeve.selinux.boolean`, the SELinux mode,
+  the host name and the time zone. What they were before is not known.
+- New parameters: `ensure` on `fleetreeve.accounts.authorized_keys`
+  (absent removes the account's `authorized_keys`) and on
+  `fleetreeve.postgresql.access` (absent takes the block out of
+  `pg_hba.conf`); `volumes` on `fleetreeve.docker.project` (with
+  `ensure: absent`, also remove the project's volumes).
+- `fleetreeve.gitlab_runner.runner`: `ensure: absent` no longer asks for
+  the tokens, and does not need gitlab-runner installed when the runner
+  is not registered.
+- `fleetreeve.docker`: an account that fleetreeve put in the `docker`
+  group is taken out of it again. `fleetreeve.homeassistant`: the image
+  and the firewall port go with the container. `fleetreeve.ufw`: ufw is
+  disabled again on a host where fleetreeve enabled it.
+
 ## v0.18.0
 
 Needs fleetreeve 0.4.0 or later: these modules use `undo`, which earlier

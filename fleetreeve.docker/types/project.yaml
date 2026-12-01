@@ -5,6 +5,11 @@
 description: A Docker Compose project, kept up - every service created from the compose file as it now reads, and running.
 params:
   ensure: {default: present, description: "present or absent. absent stops the project and removes its containers and networks; volumes are kept."}
+  volumes: {type: bool, default: false, description: "With ensure absent: also remove the volumes Compose made for the project, with everything in them. Volumes made outside the project (external) and directories mounted from the host are never touched."}
   dir: {required: true, description: "The directory with the project's compose.yaml (and .env, if it has one)."}
 script: project.sh
 refresh: true
+# Off a host: the containers and networks go and the volumes stay, as
+# they are data. With remove: all on the resource the volumes go too.
+remove: {ensure: absent}
+remove_all: {ensure: absent, volumes: true}

@@ -54,6 +54,10 @@ installed for it.
 
 ## Things to know
 
+- **Taking it off a host again.** A `fleetreeve.firewalld.port` that
+  leaves the configuration is closed again, and the rules for its
+  addresses are removed - on a host where fleetreeve opened it. A port
+  that was open already is left. It takes fleetreeve 0.5.0.
 - A resource of this type that is taken out of the manifest leaves the
   port as it is. Set `ensure: closed` first, apply, and remove it then.
 - One resource per port and protocol: the title is the port. Name all the

@@ -5,6 +5,7 @@ resources:
   - exec: fleetreeve.grafana supports the Red Hat and Debian families only
     command: 'echo "this host is {{ .facts.os.pretty }}" >&2; exit 1'
     unless: "false"
+    undo: none
     when: facts.os.family != "redhat" and facts.os.family != "debian"
 
   # --- Grafana's package repository ----------------------------------------
@@ -28,6 +29,7 @@ resources:
   - exec: fleetreeve.grafana makes the directory for repository keys
     command: mkdir -p -m 0755 /etc/apt/keyrings
     unless: test -d /etc/apt/keyrings
+    undo: none
     when: grafana_repo and facts.os.family == "debian"
 
   - file: /etc/apt/keyrings/grafana.asc
@@ -74,6 +76,7 @@ resources:
   - exec: fleetreeve.grafana makes up an administrator's password
     command: 'umask 077; f=/etc/grafana/fleetreeve-admin-password; head -c 32 /dev/urandom | base64 | tr -d "/+=\n" | cut -c1-24 > "$f.new" && chown root:grafana "$f.new" && chmod 0640 "$f.new" && mv -f "$f.new" "$f"'
     creates: /etc/grafana/fleetreeve-admin-password
+    undo: none
     require: package[grafana]
     notify: exec[fleetreeve.grafana sets the administrator's password]
     when: not grafana_admin_password

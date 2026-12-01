@@ -101,6 +101,12 @@ as it was if sshd refuses it.
 
 ## Things to know
 
+- **Taking it off a host again.** Take the module out of a host's
+  configuration (or the host out of the group that gets it) and the next
+  run removes what the module put there: services it set going are
+  stopped, and the files, packages and accounts that fleetreeve created
+  go. What was on the host before fleetreeve managed it is left. It
+  takes fleetreeve 0.5.0.
 - The check (`sshd -t`) runs on the new content before it replaces the
   file. If it fails, nothing changes, sshd is not reloaded, and the run
   reports the line sshd objects to.

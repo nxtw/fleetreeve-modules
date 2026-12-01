@@ -4,11 +4,13 @@ resources:
   - exec: fleetreeve.mail needs mail_relay
     command: 'echo "set mail_relay to the server that takes this host''s mail" >&2; exit 1'
     unless: "false"
+    undo: none
     when: not mail_relay
 
   - exec: fleetreeve.mail - mail_relay_tls must be verify, encrypt, may or none
     command: 'echo "mail_relay_tls must be verify, encrypt, may or none, not {{ .mail_relay_tls }}" >&2; exit 1'
     unless: "false"
+    undo: none
     when: mail_relay_tls != "verify" and mail_relay_tls != "encrypt" and mail_relay_tls != "may" and mail_relay_tls != "none"
 
   # A password sent over a connection that is not encrypted is a password
@@ -16,6 +18,7 @@ resources:
   - exec: fleetreeve.mail does not send a login without encryption
     command: 'echo "mail_relay_user is set and mail_relay_tls is none: the password would cross the network in the clear. Use verify (or encrypt), or leave the login out" >&2; exit 1'
     unless: "false"
+    undo: none
     when: mail_relay_user and mail_relay_tls == "none"
 
   - package: postfix

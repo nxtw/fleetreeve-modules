@@ -6,3 +6,5 @@ params:
   source: {description: "Open the port for this address or network only (192.0.2.10, 192.0.2.0/24, 2001:db8::/32); several are separated by commas. The addresses listed are the only ones let in this way: one that is taken off the list is shut out again, and the port is closed if it was open to everyone. Without it the port is open to everyone."}
   optional: {type: bool, default: false, description: "true: do nothing on a host where firewalld is not running, instead of failing there. For a rule that should hold wherever firewalld happens to be in use."}
 script: port.sh
+# Off a host: the port is closed again, and the rules for its addresses go.
+remove: {ensure: closed}

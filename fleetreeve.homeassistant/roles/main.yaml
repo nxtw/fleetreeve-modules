@@ -4,11 +4,13 @@ resources:
   - exec: fleetreeve.homeassistant - homeassistant_ensure must be present or absent
     command: 'echo "homeassistant_ensure must be present or absent, not {{ .homeassistant_ensure }}" >&2; exit 1'
     unless: "false"
+    undo: none
     when: homeassistant_ensure != "present" and homeassistant_ensure != "absent"
 
   - exec: fleetreeve.homeassistant - homeassistant_network must be host or bridge
     command: 'echo "homeassistant_network must be host or bridge, not {{ .homeassistant_network }}" >&2; exit 1'
     unless: "false"
+    undo: none
     when: homeassistant_network != "host" and homeassistant_network != "bridge"
 
   # --- Its own files, before it starts -----------------------------------
@@ -58,6 +60,7 @@ resources:
   - exec: fleetreeve.homeassistant - give homeassistant_configuration or homeassistant_configuration_file, not both
     command: 'echo "set homeassistant_configuration or homeassistant_configuration_file, not both" >&2; exit 1'
     unless: "false"
+    undo: none
     when: homeassistant_configuration and homeassistant_configuration_file
 
   # --- The container -------------------------------------------------------
@@ -66,6 +69,8 @@ resources:
   - exec: fleetreeve.homeassistant fetches the image
     command: "docker pull --quiet {{ .homeassistant_image }}:{{ .homeassistant_version }}"
     unless: "docker image inspect {{ .homeassistant_image }}:{{ .homeassistant_version }} >/dev/null 2>&1"
+    # The image goes with Home Assistant; what it kept in config stays.
+    undo: "docker image rm {{ .homeassistant_image }}:{{ .homeassistant_version }} >/dev/null 2>&1 || true"
     timeout: "{{ .homeassistant_pull_timeout }}"
     require: service[docker]
     when: homeassistant_ensure == "present"
@@ -127,6 +132,8 @@ resources:
   - exec: fleetreeve.homeassistant opens port 8123 in firewalld
     command: firewall-cmd --quiet --permanent --add-port=8123/tcp && firewall-cmd --quiet --add-port=8123/tcp
     unless: '! systemctl is-active --quiet firewalld || { firewall-cmd --quiet --query-port=8123/tcp && firewall-cmd --quiet --permanent --query-port=8123/tcp; }'
+    # Closed again on a host this opened it on.
+    undo: 'if systemctl is-active --quiet firewalld; then firewall-cmd --quiet --permanent --remove-port=8123/tcp; firewall-cmd --quiet --remove-port=8123/tcp; fi'
     when: homeassistant_ensure == "present" and homeassistant_open_port and homeassistant_network == "host"
 
   # --- absent --------------------------------------------------------------

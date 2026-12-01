@@ -39,6 +39,11 @@ ufw_allow: [22/tcp, 80/tcp, 443/tcp]
 
 ## Things to know
 
+- **Taking it off a host again.** A `fleetreeve.ufw.port` that leaves
+  the configuration has its rule removed, on a host where fleetreeve
+  made it. Taking the module itself off a host disables ufw where
+  fleetreeve enabled it, and removes the package where fleetreeve
+  installed it. It takes fleetreeve 0.5.0.
 - **Keep SSH in `ufw_allow`**, or allow it some other way, before the
   firewall goes on: with it gone, the next run is the last one that
   reaches the host. The default has it. If sshd listens on another port,

@@ -14,12 +14,14 @@ set -eu
 name=$FLEETREEVE_TITLE
 ensure=${FLEETREEVE_PARAM_ENSURE:-present}
 dir=${FLEETREEVE_PARAM_DIR:-}
+volumes=${FLEETREEVE_PARAM_VOLUMES:-false}
 
 # What Compose accepts as a project name.
 case $name in
     ''|[!a-z0-9]*|*[!a-z0-9_-]*) echo "not a Compose project name (lower-case letters, digits, - and _; starting with a letter or digit): $name" >&2; exit 2 ;;
 esac
 case $ensure in present|absent) ;; *) echo "ensure must be present or absent, not $ensure" >&2; exit 2 ;; esac
+case $volumes in true|false) ;; *) echo "volumes must be true or false, not $volumes" >&2; exit 2 ;; esac
 case $dir in /*) ;; *) echo "dir must be a full path, not '$dir'" >&2; exit 2 ;; esac
 
 # Not there yet: on a first run Docker is installed just before this, and
@@ -45,15 +47,30 @@ have() {
     docker inspect --format '{{index .Config.Labels "com.docker.compose.service"}} {{index .Config.Labels "com.docker.compose.config-hash"}} {{.State.Status}} {{.State.ExitCode}}' $ids
 }
 
+# The volumes Compose made for the project. It labels them; a volume made
+# outside the project (external) has no such label and is never listed.
+have_volumes() { docker volume ls -q --filter "label=com.docker.compose.project=$name"; }
+
 if [ "$ensure" = absent ]; then
     case $1 in
     check)
         n=$(have | grep -c . || true)
         [ "$n" = 0 ] || echo "project: $n container(s) -> removed"
+        if [ "$volumes" = true ]; then
+            v=$(have_volumes | grep -c . || true)
+            [ "$v" = 0 ] || echo "volumes: $v -> removed, with what is in them"
+        fi
         ;;
     apply)
         # By name, so it works whether or not the compose file is still there.
         docker compose -p "$name" down --remove-orphans >/dev/null
+        # Volumes are data: only when asked, and after the containers
+        # that used them are gone.
+        if [ "$volumes" = true ]; then
+            gone=$(have_volumes)
+            # shellcheck disable=SC2086  # the names are separate words
+            [ -z "$gone" ] || docker volume rm $gone >/dev/null
+        fi
         ;;
     refresh) ;;
     esac

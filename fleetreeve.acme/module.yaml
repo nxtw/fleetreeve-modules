@@ -1,5 +1,5 @@
 name: fleetreeve.acme
-version: 0.1.0
+version: 0.1.1
 description: TLS certificates from Let's Encrypt (or another ACME authority), with certbot - obtained, renewed, and whatever uses them told.
 
 # Defaults; a project's data overrides them. See README.md.

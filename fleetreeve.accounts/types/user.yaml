@@ -12,7 +12,7 @@ params:
   shell: {default: "", description: "The login shell; the variable accounts_shell when empty."}
   home: {default: "", description: "The home directory; <accounts_home>/<name> when empty."}
   groups: {type: list, default: [], description: "Groups the account is in, besides its own. The list is complete: the account is taken out of others."}
-  keys: {type: list, default: [], description: "Public keys that may log in, one per item. The list is complete: other keys in authorized_keys are removed. Empty leaves the file alone. The home directory must exist."}
+  keys: {type: list, default: [], description: "Public keys that may log in, one per item. The list is complete: other keys in authorized_keys are removed. Empty leaves the file alone - unless it held keys given here before: those go when the list is emptied. The home directory must exist."}
   sudo: {type: bool, default: false, description: "May run any command as root with sudo, without a password (the account has none)."}
 
 resources:
@@ -28,6 +28,7 @@ resources:
   - exec: 'fleetreeve.accounts.user[{{ .title }}]: ensure must be present or absent'
     command: 'echo "ensure must be present or absent, not {{ .ensure }}" >&2; exit 1'
     unless: "false"
+    undo: none
     when: ensure != "present" and ensure != "absent"
 
   # With a user id of its own, or with the one the system gives it.

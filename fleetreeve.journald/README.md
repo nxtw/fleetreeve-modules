@@ -33,3 +33,12 @@ what services log meanwhile is held for it.
   is why it is the default here even where the distribution's is not.
 - `journalctl --disk-usage` shows what the journal takes now.
 - Lowering `journald_max_use` removes old entries at once.
+
+## Things to know
+
+- **Taking it off a host again.** Take the module out of a host's
+  configuration (or the host out of the group that gets it) and the next
+  run removes what the module put there: services it set going are
+  stopped, and the files, packages and accounts that fleetreeve created
+  go. What was on the host before fleetreeve managed it is left. It
+  takes fleetreeve 0.5.0.

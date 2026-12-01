@@ -4,6 +4,7 @@ resources:
   - exec: fleetreeve.backup needs backup_repository and backup_password
     command: 'echo "set backup_repository (where backups go) and backup_password (what they are encrypted with)" >&2; exit 1'
     unless: "false"
+    undo: none
     when: not backup_repository or not backup_password
 
   # On the Red Hat family restic is in EPEL.
@@ -12,6 +13,7 @@ resources:
   - exec: fleetreeve.backup makes EPEL available
     command: dnf -y -q install epel-release
     unless: rpm -q epel-release
+    undo: none
     when: facts.os.family == "redhat"
 
   - package: restic

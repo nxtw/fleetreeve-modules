@@ -1,7 +1,11 @@
 # Used as:   - fleetreeve.postgresql.database: myapp
 #              owner: myapp
-description: A PostgreSQL database.
+description: "A PostgreSQL database. One that leaves the configuration stays on the host, with what is in it; only ensure: absent, or remove: all on the resource, drops it."
 params:
   ensure: {default: present, description: "present or absent. absent DROPS the database and everything in it."}
   owner: {default: "", description: "The role that owns it; the server's own (postgres) when empty."}
 script: database.sh
+# Off a host: a database is data, and stays. With remove: all on the
+# resource it is dropped.
+remove: keep
+remove_all: {ensure: absent}

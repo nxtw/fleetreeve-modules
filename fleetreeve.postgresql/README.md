@@ -122,6 +122,13 @@ these come before the distribution's own lines, which stay below.
 
 ## Things to know
 
+- **Databases and roles stay.** A `fleetreeve.postgresql.database` or
+  `.role` that leaves the configuration is left on the host with what is
+  in it: it is data. Only `ensure: absent`, or `remove: all` on the
+  resource, drops it. A `.setting` goes back to the server's default and
+  an `.access` block is taken out of `pg_hba.conf`. Taking the module
+  off a host stops the server and removes the packages fleetreeve
+  installed; the data directory stays. It takes fleetreeve 0.5.0.
 - The version is the one your distribution packages. Upgrading to a new
   major version is a job of its own (`pg_upgrade`), not done here.
 - Nothing is backed up. Dump databases in

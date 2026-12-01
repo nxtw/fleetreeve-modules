@@ -1,6 +1,6 @@
 # Used as:   - fleetreeve.postgresql.role: myapp
 #              password: "..."
-description: A PostgreSQL role - a login for a program or a person.
+description: "A PostgreSQL role - a login for a program or a person. One that leaves the configuration stays on the host, as it may own a database that stays; ensure: absent, or remove: all on the resource, drops it."
 params:
   ensure: {default: present, description: "present or absent. A role that still owns something is not removed; PostgreSQL says what."}
   password: {default: "", description: "Its password. Empty: none, so it can only connect where no password is asked."}
@@ -8,3 +8,7 @@ params:
   superuser: {type: bool, default: false, description: "May do anything in the server."}
   createdb: {type: bool, default: false, description: "May create databases."}
 script: role.sh
+# Off a host: a role stays, as it may own a database that stays. With
+# remove: all on the resource it is dropped - if it owns nothing any more.
+remove: keep
+remove_all: {ensure: absent}

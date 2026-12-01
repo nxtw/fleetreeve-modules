@@ -75,6 +75,11 @@ does not do.
 
 ## Things to know
 
+- **Taking it off a host again.** A `fleetreeve.acme.certificate` that
+  leaves the configuration is deleted from the host, with its key;
+  certbot's account with the authority stays. Taking the module itself
+  off a host removes certbot where fleetreeve installed it. It takes
+  fleetreeve 0.5.0.
 - **Renewing is certbot's own job.** Its timer looks twice a day and
   renews a certificate well before it runs out. This module makes sure
   that timer runs, and steps in itself only when a certificate has less

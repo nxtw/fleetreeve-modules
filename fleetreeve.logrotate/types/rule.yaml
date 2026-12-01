@@ -20,6 +20,7 @@ resources:
   - exec: 'fleetreeve.logrotate.rule[{{ .title }}]: paths is required'
     command: 'echo "give the log files as paths" >&2; exit 1'
     unless: "false"
+    undo: none
     when: ensure == "present" and not paths
 
   # logrotate reads the rule before it replaces the old one.

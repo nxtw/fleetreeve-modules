@@ -5,6 +5,10 @@
 # prints one line per difference and nothing when the keys are as declared;
 # it changes nothing.
 #
+# With ensure absent the file is removed, which is also what happens when
+# the resource leaves a host's configuration: none of the keys logs in
+# any more. The .ssh directory stays.
+#
 # A home directory belongs to its account, which can put a symbolic link
 # anywhere in it at any moment. Root must therefore never write there: a
 # link from .ssh to /root/.ssh would turn "write alice's keys" into "let
@@ -13,12 +17,15 @@
 # account could reach anyway.
 set -eu
 user=$FLEETREEVE_TITLE
+ensure=${FLEETREEVE_PARAM_ENSURE:-present}
 keys=${FLEETREEVE_PARAM_KEYS:-}
 
 case $user in
     ''|-*|*[!A-Za-z0-9._-]*) echo "not a login name: $user" >&2; exit 2 ;;
 esac
-[ -n "$keys" ] || { echo "keys is empty; leave the resource out to leave the account's keys alone" >&2; exit 2; }
+case $ensure in present|absent) ;; *) echo "ensure must be present or absent, not $ensure" >&2; exit 2 ;; esac
+case ${1:-} in check|apply) ;; *) echo "unknown operation: ${1:-}" >&2; exit 2 ;; esac
+[ "$ensure" = absent ] || [ -n "$keys" ] || { echo "keys is empty; leave the resource out to leave the account's keys alone" >&2; exit 2; }
 
 # One key per line, exactly as the file should read.
 want=$(printf '%s\n' "$keys" | sed '/^[[:space:]]*$/d')
@@ -27,6 +34,8 @@ want=$(printf '%s\n' "$keys" | sed '/^[[:space:]]*$/d')
 # and a dry run comes before even that.
 entry=$(getent passwd "$user" || true)
 if [ -z "$entry" ]; then
+    # No account, so no keys of it to remove.
+    [ "$ensure" != absent ] || exit 0
     case $1 in
     check) echo "keys: none (no such account yet) -> $(printf '%s\n' "$want" | grep -c .) key(s)"; exit 0 ;;
     *) echo "there is no account $user" >&2; exit 1 ;;
@@ -35,7 +44,7 @@ fi
 home=$(printf '%s\n' "$entry" | cut -d: -f6)
 case $home in
     /*) ;;
-    *) echo "$user has no home directory" >&2; exit 1 ;;
+    *) [ "$ensure" != absent ] || exit 0; echo "$user has no home directory" >&2; exit 1 ;;
 esac
 [ "$(printf '%s\n' "$entry" | cut -d: -f3)" != 0 ] || { echo "$user is root: manage root's keys yourself" >&2; exit 2; }
 
@@ -64,6 +73,28 @@ look() {
         [ -f .ssh/authorized_keys ] && [ ! -L .ssh/authorized_keys ] && [ ! -L .ssh ] && cat .ssh/authorized_keys || true
     ' </dev/null
 }
+
+if [ "$ensure" = absent ]; then
+    case $1 in
+    check)
+        # A home directory that is gone or closed holds no keys to remove.
+        seen=$(look) || exit 0
+        file=$(printf '%s\n' "$seen" | sed -n 2p)
+        [ "$file" = absent ] || echo "authorized_keys: $file -> removed"
+        ;;
+    apply)
+        # As the account, like everything else here. A link is removed,
+        # not followed.
+        as_user '
+            if [ -d .ssh/authorized_keys ] && [ ! -L .ssh/authorized_keys ]; then
+                echo ".ssh/authorized_keys is a directory" >&2; exit 1
+            fi
+            rm -f .ssh/authorized_keys
+        ' </dev/null || { rc=$?; [ $rc != 9 ] || exit 0; exit 1; }
+        ;;
+    esac
+    exit 0
+fi
 
 case $1 in
 check)

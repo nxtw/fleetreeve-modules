@@ -1,5 +1,5 @@
 name: fleetreeve.journald
-version: 0.1.0
+version: 0.1.1
 description: The systemd journal - kept across reboots, and kept from filling the disk.
 
 # Defaults; a project's data overrides them. See README.md.

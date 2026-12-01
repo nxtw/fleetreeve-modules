@@ -1,5 +1,5 @@
 name: fleetreeve.grafana
-version: 0.1.0
+version: 0.1.1
 description: Grafana from Grafana's own repository - with an administrator's password of its own, data sources and dashboards from your configuration.
 
 # Defaults; a project's data overrides them. See README.md.

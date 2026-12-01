@@ -5,6 +5,7 @@ resources:
   - exec: 'fleetreeve.alertmanager has no checksum for {{ .facts.arch }}'
     command: 'echo "alertmanager_checksums has no entry for {{ .facts.arch }}: add the SHA-256 of alertmanager-{{ .alertmanager_version }}.linux-{{ .facts.arch }}.tar.gz" >&2; exit 1'
     unless: "false"
+    undo: none
     when: not defined(print("alertmanager_checksums.", facts.arch))
 
   - user: alertmanager
@@ -71,6 +72,7 @@ resources:
   - exec: fleetreeve.alertmanager has no mail account
     command: 'echo "alertmanager_email_to is set, so alerts are to be mailed, but alertmanager_smtp_user is empty: say which account sends (for Gmail, its address)" >&2; exit 1'
     unless: "false"
+    undo: none
     when: alertmanager_email_to and not alertmanager_smtp_user and alertmanager_smtp_require_tls
 
   # --- Configuration -------------------------------------------------------

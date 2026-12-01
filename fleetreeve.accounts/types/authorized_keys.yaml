@@ -5,5 +5,9 @@
 # account that something else creates.
 description: The SSH keys that may log in as an account - written as that account, never as root.
 params:
-  keys: {type: list, required: true, description: "Public keys, one per item. The list is complete: other keys in authorized_keys are removed."}
+  ensure: {default: present, description: "present or absent. absent removes the account's authorized_keys, so that no key logs in as it; the .ssh directory stays."}
+  keys: {type: list, default: [], description: "Public keys, one per item. The list is complete: other keys in authorized_keys are removed. Required unless ensure is absent."}
 script: authorized_keys.sh
+# Off a host: the file fleetreeve wrote is removed, so that none of these
+# keys logs in any more.
+remove: {ensure: absent}

@@ -93,6 +93,10 @@ checked from is the pattern up to its first special character:
 
 ## Things to know
 
+- **Taking it off a host again.** A `fleetreeve.selinux.port` or
+  `.fcontext` that leaves the configuration is removed again. A
+  `.boolean` stays as it was last set, as does the mode: what they were
+  before is not known. It takes fleetreeve 0.5.0.
 - fleetreeve writes files through a temporary file in the target
   directory, so new files get that directory's type. Files managed by
   fleetreeve below a path with the right context need nothing more.

@@ -31,6 +31,10 @@ resources:
 
 ## Things to know
 
+- **Taking it off a host again.** A `fleetreeve.sysctl.setting` that
+  leaves the configuration has its file in `/etc/sysctl.d` removed; the
+  running kernel keeps the value until the next boot. It takes
+  fleetreeve 0.5.0.
 - A setting is applied the moment its file changes, and the kernel reads
   the files again at every boot.
 - Only fleetreeve's own files are applied, never all of `/etc/sysctl.d`:

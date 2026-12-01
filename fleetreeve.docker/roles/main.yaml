@@ -5,6 +5,7 @@ resources:
   - exec: fleetreeve.docker supports the Red Hat and Debian families only
     command: 'echo "this host is {{ .facts.os.pretty }}" >&2; exit 1'
     unless: "false"
+    undo: none
     when: facts.os.family != "redhat" and facts.os.family != "debian"
 
   # --- Docker's package repository -------------------------------------
@@ -105,6 +106,9 @@ resources:
     each: "{{ .docker_users }}"
     command: 'usermod -aG docker "{{ .item }}"'
     unless: 'id -nG "{{ .item }}" 2>/dev/null | tr " " "\n" | grep -qx docker'
+    # Out of the group again when the name leaves docker_users, or the
+    # module the host. Kept in the host's state, so nothing secret in it.
+    undo: 'gpasswd -d "{{ .item }}" docker >/dev/null 2>&1 || true'
     require: "package[{{ index .docker_packages 0 }}]"
 
   # --- Compose projects, from data ---------------------------------------

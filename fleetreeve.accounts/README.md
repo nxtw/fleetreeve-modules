@@ -88,6 +88,12 @@ Each entry of `accounts`, and each parameter of the type:
 
 ## Things to know
 
+- **Taking it off a host again.** An account that leaves the
+  configuration is deleted where fleetreeve created it, with its sudo
+  rights; the home directory stays. Keys given with
+  `fleetreeve.accounts.authorized_keys` are removed (the
+  `authorized_keys` file goes, `.ssh` stays). An account that existed
+  before is left. It takes fleetreeve 0.5.0.
 - Do not list the account fleetreeve itself connects with (`fleetreeve`
   after `fleetreeve identity init`): its key and sudo rights are set up by
   `fleetreeve enroll`, and managing `keys` here would replace that key.

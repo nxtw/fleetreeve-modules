@@ -11,6 +11,7 @@ resources:
   - exec: "fleetreeve.sysctl makes /etc/sysctl.d for {{ .title }}"
     command: mkdir -p -m 0755 /etc/sysctl.d
     unless: test -d /etc/sysctl.d
+    undo: none
     when: ensure == "present"
 
   - file: "/etc/sysctl.d/91-fleetreeve-{{ .title }}.conf"

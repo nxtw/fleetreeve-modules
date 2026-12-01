@@ -15,3 +15,6 @@ params:
   reload: {default: "", description: "A command to run whenever the certificate is new: systemctl reload nginx."}
   server: {default: "", description: "The ACME authority's directory; Let's Encrypt when empty."}
 script: certificate.sh
+# Off a host: the certificate and its key are deleted. certbot's account
+# with the authority stays, in /etc/letsencrypt/accounts.
+remove: {ensure: absent}

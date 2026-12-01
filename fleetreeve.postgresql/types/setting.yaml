@@ -5,3 +5,5 @@ params:
   value: {required: true, description: "The value, as postgresql.conf takes it: 200, 256MB, on, '*'."}
   ensure: {default: present, description: "present or absent. absent puts the setting back to the server's default."}
 script: setting.sh
+# Off a host: back to the server's default.
+remove: {ensure: absent}

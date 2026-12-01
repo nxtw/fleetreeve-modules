@@ -5,3 +5,5 @@ params:
   type: {required: true, description: "The port type, e.g. http_port_t. `semanage port -l` lists them."}
   ensure: {default: present, description: "present or absent. absent removes a label that was added on this host; labels that come with the policy cannot be removed."}
 script: port.sh
+# Off a host: the label that was added here is removed.
+remove: {ensure: absent}

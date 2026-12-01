@@ -39,6 +39,13 @@ backup_exclude: ["/home/*/.cache"]
 
 ## Things to know
 
+- **Taking it off a host again.** Take the module out of a host's
+  configuration (or the host out of the group that gets it) and the next
+  run removes what the module put there: services it set going are
+  stopped, and the files, packages and accounts that fleetreeve created
+  go. What was on the host before fleetreeve managed it is left. It
+  takes fleetreeve 0.5.0. The repository with your backups is not on the
+  host and is not touched.
 - **Without the password the backups are noise.** It is not kept in the
   repository and cannot be recovered. Keep a copy somewhere that does
   not depend on the hosts being backed up - not only in the data that

@@ -1,5 +1,5 @@
 name: fleetreeve.alertmanager
-version: 0.2.1
+version: 0.2.2
 description: Alertmanager - from the project's own release; it takes Prometheus's alerts, groups them and sends them where you say.
 
 # Defaults; a project's data overrides them. See README.md.

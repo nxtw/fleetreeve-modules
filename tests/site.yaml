@@ -215,6 +215,9 @@ resources:
   - fleetreeve.accounts.authorized_keys: erin
     keys: ["ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIErinExampleKeyReplaceMe00 erin@example.com"]
 
+  - fleetreeve.accounts.authorized_keys: frank
+    ensure: absent
+
   - fleetreeve.docker.compose: direct
     dir: /srv/direct
     content: "services: {sleeper: {image: busybox}}\n"
@@ -222,6 +225,12 @@ resources:
 
   - fleetreeve.docker.project: elsewhere
     dir: /srv/elsewhere
+    require: service[docker]
+
+  - fleetreeve.docker.project: gone-with-volumes
+    ensure: absent
+    volumes: true
+    dir: /srv/gone
     require: service[docker]
 
   - fleetreeve.sysctl.setting: net.core.somaxconn
@@ -259,6 +268,11 @@ resources:
   - fleetreeve.postgresql.database: reporting
     owner: reporting
     require: fleetreeve.postgresql.role[reporting]
+
+  # Data that goes with the resource, should it ever leave this manifest.
+  - fleetreeve.postgresql.database: scratch
+    remove: all
+    require: service[postgresql]
 
   - fleetreeve.acme.certificate: api
     domains: [api.example.com]

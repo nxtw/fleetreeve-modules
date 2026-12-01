@@ -8,8 +8,14 @@
 # wherever the distribution keeps that file. PostgreSQL uses the first
 # line that fits a connection, so these go before the distribution's
 # own, which stay as they are below.
+#
+# With ensure absent the block is taken out again, markers and all, which
+# is also what happens when the resource leaves a host's configuration.
 set -eu
+ensure=${FLEETREEVE_PARAM_ENSURE:-present}
 rules=${FLEETREEVE_PARAM_RULES:-}
+case $ensure in present|absent) ;; *) echo "ensure must be present or absent, not $ensure" >&2; exit 2 ;; esac
+case ${1:-} in check|apply) ;; *) echo "unknown operation: ${1:-}" >&2; exit 2 ;; esac
 
 # psql as the database administrator. It is given nothing of root's:
 # an empty environment, as what the postgres user runs it can also read.
@@ -22,7 +28,7 @@ lit() { printf "'%s'" "$(printf '%s' "$1" | sed "s/'/''/g")"; }
 
 if ! ready; then
     case $1 in
-    check) echo "access rules: unknown (PostgreSQL is not running yet) -> $(printf '%s\n' "$rules" | grep -c .) line(s)"; exit 0 ;;
+    check) [ "$ensure" = absent ] || echo "access rules: unknown (PostgreSQL is not running yet) -> $(printf '%s\n' "$rules" | grep -c .) line(s)"; exit 0 ;;
     *) echo "PostgreSQL is not running" >&2; exit 1 ;;
     esac
 fi
@@ -47,6 +53,33 @@ as_postgres() {
 have() {
     as_postgres 'sed -n "/^# >>> managed by fleetreeve/,/^# <<< managed by fleetreeve/p" "$1" | sed "1d;\$d"' </dev/null
 }
+
+if [ "$ensure" = absent ]; then
+    # Is the block there at all? An empty one counts.
+    # shellcheck disable=SC2016
+    marked=$(as_postgres 'grep -c "^# >>> managed by fleetreeve" "$1" || true' </dev/null)
+    case $1 in
+    check)
+        [ "${marked:-0}" = 0 ] || echo "access rules: $(have | grep -c . || true) line(s) -> none (the block is taken out)"
+        ;;
+    apply)
+        [ "${marked:-0}" != 0 ] || exit 0
+        # Taking lines of ours out leaves the file as the distribution
+        # (or you) wrote it, so there is nothing for PostgreSQL to refuse.
+        # shellcheck disable=SC2016
+        as_postgres '
+            set -e
+            umask 077
+            tmp=$(mktemp "$1.fleetreeve-XXXXXX")
+            sed "/^# >>> managed by fleetreeve/,/^# <<< managed by fleetreeve/d" "$1" > "$tmp"
+            chmod --reference="$1" "$tmp"
+            mv -f "$tmp" "$1"
+        ' </dev/null
+        sql -c "select pg_reload_conf()" >/dev/null
+        ;;
+    esac
+    exit 0
+fi
 
 case $1 in
 check)

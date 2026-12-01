@@ -34,6 +34,12 @@ fail2ban_ignore: [10.0.0.0/8, 203.0.113.7]
 
 ## Things to know
 
+- **Taking it off a host again.** Take the module out of a host's
+  configuration (or the host out of the group that gets it) and the next
+  run removes what the module put there: services it set going are
+  stopped, and the files, packages and accounts that fleetreeve created
+  go. What was on the host before fleetreeve managed it is left. It
+  takes fleetreeve 0.5.0.
 - **Put your own addresses in `fail2ban_ignore`**: the network you work
   from, and the fleetreeve server if it reaches hosts over SSH. A few
   mistyped passwords should not lock you out of your own host.

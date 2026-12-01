@@ -8,3 +8,4 @@ resources:
   - exec: "fleetreeve.mail sets {{ .title }}"
     command: 'postconf -e "{{ .title }} = {{ .value }}"'
     unless: '[ "$(postconf -h {{ .title }} 2>/dev/null)" = "{{ .value }}" ]'
+    undo: none

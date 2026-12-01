@@ -1,5 +1,5 @@
 name: fleetreeve.sshd
-version: 0.1.0
+version: 0.1.1
 description: The OpenSSH server, hardened with a drop-in that is checked before it goes live.
 
 # Defaults; a project's data overrides them. See README.md - and read

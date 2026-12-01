@@ -137,6 +137,11 @@ it up (`fleetreeve.backup`).
 
 ## Things to know
 
+- **Taking it off a host again.** Take the module out of a host's
+  configuration and Grafana is stopped and its package removed, with the
+  files fleetreeve wrote. Grafana's own data in `/var/lib/grafana` and
+  `/etc/grafana`, with the administrator's password fleetreeve made up,
+  stay. It takes fleetreeve 0.5.0.
 - **The first start takes a while** - a minute on a fast disk, several on
   a slow one: Grafana builds its database in hundreds of steps. The run
   waits for it. The same happens once after an upgrade.

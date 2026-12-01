@@ -22,3 +22,9 @@ The name is set with `hostnamectl`, for the running system and in
   same name.
 - A host that pulls from a fleetreeve server is known there by the name
   it was enrolled with; changing its host name does not change that.
+
+## Things to know
+
+- **Taking it off a host again.** Take the module out of a host's
+  configuration and the host keeps the name it was given: what it was
+  called before is not known. It takes fleetreeve 0.5.0.

@@ -10,6 +10,7 @@ resources:
   - exec: fleetreeve.selinux cannot set this mode
     command: 'echo "selinux_mode must be enforcing or permissive, not {{ .selinux_mode }}" >&2; exit 1'
     unless: "false"
+    undo: none
     when: selinux_mode and selinux_mode != "enforcing" and selinux_mode != "permissive"
 
   - line: selinux mode at boot
@@ -21,6 +22,7 @@ resources:
   - exec: selinux mode now
     command: "setenforce {{ .selinux_mode }}"
     unless: 'test "$(getenforce | tr A-Z a-z)" = "{{ .selinux_mode }}"'
+    undo: none
     when: facts.selinux != "disabled" and (selinux_mode == "enforcing" or selinux_mode == "permissive")
 
   - fleetreeve.selinux.boolean: "{{ .item }}"

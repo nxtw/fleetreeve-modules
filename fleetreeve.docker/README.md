@@ -156,6 +156,13 @@ Things to know about projects:
 
 ## Things to know
 
+- **Taking it off a host again.** A `fleetreeve.docker.project` or
+  `fleetreeve.docker.compose` that leaves the configuration is stopped,
+  and its containers and networks are removed. Volumes are data and
+  stay; with `remove: all` on the resource the volumes Compose made for
+  the project go too. Taking the module off a host stops Docker and
+  removes the packages fleetreeve installed; `/var/lib/docker` stays. It
+  takes fleetreeve 0.5.0.
 - **Being in the `docker` group is being root on the host.** Anyone who
   can talk to Docker can start a container that mounts the host's
   filesystem. List in `docker_users` only accounts you would give sudo.

@@ -16,11 +16,13 @@ resources:
   - exec: 'fleetreeve.docker.compose[{{ .title }}]: ensure must be present or absent'
     command: 'echo "ensure must be present or absent, not {{ .ensure }}" >&2; exit 1'
     unless: "false"
+    undo: none
     when: ensure != "present" and ensure != "absent"
 
   - exec: 'fleetreeve.docker.compose[{{ .title }}]: content is required'
     command: 'echo "give the compose file as content" >&2; exit 1'
     unless: "false"
+    undo: none
     when: ensure == "present" and not content
 
   # --- present -------------------------------------------------------------

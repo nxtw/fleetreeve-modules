@@ -4,3 +4,4 @@ resources:
   - exec: fleetreeve.hostname sets the host name
     command: 'hostnamectl set-hostname "{{ .hostname | default .host.name }}"'
     unless: '[ "$(hostnamectl --static 2>/dev/null || cat /etc/hostname)" = "{{ .hostname | default .host.name }}" ] && [ "$(uname -n)" = "{{ .hostname | default .host.name }}" ]'
+    undo: none

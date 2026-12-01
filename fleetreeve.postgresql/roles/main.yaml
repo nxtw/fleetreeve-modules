@@ -4,6 +4,7 @@ resources:
   - exec: fleetreeve.postgresql supports the Red Hat and Debian families only
     command: 'echo "this host is {{ .facts.os.pretty }}" >&2; exit 1'
     unless: "false"
+    undo: none
     when: facts.os.family != "redhat" and facts.os.family != "debian"
 
   # --- The server ----------------------------------------------------------
@@ -14,6 +15,7 @@ resources:
   - exec: fleetreeve.postgresql makes the data directory
     command: postgresql-setup --initdb
     creates: /var/lib/pgsql/data/PG_VERSION
+    undo: none
     require: package[postgresql-server]
     before: service[postgresql]
     when: facts.os.family == "redhat"
@@ -39,6 +41,7 @@ resources:
   - exec: fleetreeve.postgresql restarts the server for settings that need it
     command: systemctl restart postgresql
     unless: '! command -v psql >/dev/null 2>&1 || [ "$(env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin runuser -u postgres -- psql -X -At -c "select count(*) from pg_settings where pending_restart" postgres 2>/dev/null)" = 0 ]'
+    undo: none
     require: service[postgresql]
     when: postgresql_restart
 
@@ -47,6 +50,7 @@ resources:
   - exec: fleetreeve.postgresql restarts the server for settings that need it
     command: "true"
     unless: "true"
+    undo: none
     require: service[postgresql]
     when: not postgresql_restart
 

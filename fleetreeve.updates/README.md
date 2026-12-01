@@ -30,6 +30,12 @@ updates_reboot_time: "04:00"
 
 ## Things to know
 
+- **Taking it off a host again.** Take the module out of a host's
+  configuration (or the host out of the group that gets it) and the next
+  run removes what the module put there: services it set going are
+  stopped, and the files, packages and accounts that fleetreeve created
+  go. What was on the host before fleetreeve managed it is left. It
+  takes fleetreeve 0.5.0.
 - **Without reboots, a new kernel is installed but not running.** Either
   allow them here, for hosts that may go away for a minute at night, or
   reboot them yourself; an update that is not running protects nothing.

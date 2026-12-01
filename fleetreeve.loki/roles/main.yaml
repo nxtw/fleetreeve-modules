@@ -4,6 +4,7 @@ resources:
   - exec: 'fleetreeve.loki has no checksum for {{ .facts.arch }}'
     command: 'echo "loki_checksums has no entry for {{ .facts.arch }}: add the SHA-256 of loki-linux-{{ .facts.arch }}.zip of version {{ .loki_version }}" >&2; exit 1'
     unless: "false"
+    undo: none
     when: not defined(print("loki_checksums.", facts.arch))
 
   - user: loki

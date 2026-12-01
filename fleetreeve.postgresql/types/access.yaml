@@ -3,5 +3,9 @@
 #                - host myapp myapp 10.0.0.0/8 scram-sha-256
 description: Lines in pg_hba.conf - who may connect, to what, and how - kept as one block ahead of the distribution's own.
 params:
+  ensure: {default: present, description: "present or absent. absent takes the block out of pg_hba.conf again; the distribution's own lines are all that is left."}
   rules: {type: list, default: [], description: "Lines as pg_hba.conf takes them: type, database, role, address, method."}
 script: access.sh
+# Off a host: the block is taken out of pg_hba.conf, which leaves the
+# distribution's own lines.
+remove: {ensure: absent}

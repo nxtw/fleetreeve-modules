@@ -7,6 +7,7 @@ resources:
   - exec: 'fleetreeve.timezone - there is no time zone {{ .timezone }}'
     command: 'echo "there is no time zone {{ .timezone }} (see timedatectl list-timezones)" >&2; exit 1'
     unless: 'test -f "/usr/share/zoneinfo/{{ .timezone }}"'
+    undo: none
     require: package[tzdata]
 
   - file: /etc/localtime

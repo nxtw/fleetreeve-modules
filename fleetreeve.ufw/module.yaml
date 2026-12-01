@@ -1,5 +1,5 @@
 name: fleetreeve.ufw
-version: 0.1.0
+version: 0.1.1
 description: The firewall on Debian and Ubuntu (ufw), and open ports as resources of their own.
 
 # Defaults; a project's data overrides them. See README.md.

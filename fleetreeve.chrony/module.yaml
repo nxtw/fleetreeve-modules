@@ -1,5 +1,5 @@
 name: fleetreeve.chrony
-version: 0.1.0
+version: 0.1.1
 description: Time synchronisation with chrony - where the time comes from, from data.
 
 # Defaults; a project's data overrides them. See README.md.

@@ -4,6 +4,7 @@ resources:
   - exec: fleetreeve.ufw supports Debian and Ubuntu only
     command: 'echo "this host is {{ .facts.os.pretty }}; on the Red Hat family use fleetreeve.firewalld" >&2; exit 1'
     unless: "false"
+    undo: none
     when: facts.os.family != "debian"
 
   - package: ufw
@@ -34,6 +35,9 @@ resources:
   - exec: fleetreeve.ufw switches the firewall on
     command: ufw --force enable
     unless: 'ufw status 2>/dev/null | grep -q "^Status: active"'
+    # Switched off again before the package goes: its rules would
+    # otherwise stay loaded with nothing left to manage them.
+    undo: 'if command -v ufw >/dev/null 2>&1; then ufw --force disable >/dev/null; fi'
     require:
       - line[fleetreeve.ufw incoming]
       - line[fleetreeve.ufw outgoing]

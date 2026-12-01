@@ -169,6 +169,11 @@ plugged in keeps Home Assistant from starting.
 
 ## Things to know
 
+- **Taking it off a host again.** Take the module out of a host's
+  configuration and the container is stopped and removed, with its image
+  and the firewall port fleetreeve opened. The configuration directory
+  is data and stays; remove it yourself when it may go. It takes
+  fleetreeve 0.5.0.
 - **No backups are made.** Use Home Assistant's own (Settings, System,
   Backups), and keep copies of `config` away from the host.
 - **No add-ons.** Those belong to Home Assistant OS; with the container

@@ -1,5 +1,5 @@
 name: fleetreeve.logrotate
-version: 0.1.0
+version: 0.1.1
 description: Log rotation - logrotate, and rules for your own log files as resources.
 
 vars:

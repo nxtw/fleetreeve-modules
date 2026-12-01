@@ -1,5 +1,5 @@
 name: fleetreeve.docker
-version: 0.3.0
+version: 0.3.1
 description: Docker Engine from Docker's own repository, with daemon.json from data, and Compose projects as resources.
 
 # Defaults; a project's data overrides them. See README.md.

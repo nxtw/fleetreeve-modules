@@ -1,5 +1,5 @@
 name: fleetreeve.mail
-version: 0.2.0
+version: 0.2.1
 description: Outgoing mail for a host - everything it sends goes to your mail relay, and root's mail to you.
 
 # Defaults; a project's data overrides them. See README.md.

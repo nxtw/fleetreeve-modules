@@ -1,5 +1,5 @@
 name: fleetreeve.homeassistant
-version: 0.1.0
+version: 0.1.1
 description: Home Assistant as a container, with its version, devices, configuration.yaml and secrets from your configuration.
 
 # Defaults; a project's data overrides them. See README.md.

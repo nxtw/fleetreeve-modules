@@ -4,11 +4,13 @@ resources:
   - exec: fleetreeve.updates supports the Red Hat and Debian families only
     command: 'echo "this host is {{ .facts.os.pretty }}" >&2; exit 1'
     unless: "false"
+    undo: none
     when: facts.os.family != "redhat" and facts.os.family != "debian"
 
   - exec: fleetreeve.updates - updates_type must be all or security
     command: 'echo "updates_type must be all or security, not {{ .updates_type }}" >&2; exit 1'
     unless: "false"
+    undo: none
     when: updates_type != "all" and updates_type != "security"
 
   # --- Red Hat family ------------------------------------------------------
