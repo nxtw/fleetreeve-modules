@@ -1,9 +1,19 @@
 name: fleetreeve.alertmanager
-version: 0.2.2
+version: 0.3.0
 description: Alertmanager - from the project's own release; it takes Prometheus's alerts, groups them and sends them where you say.
 
+# What it offers other modules. A connection is there as soon as both
+# modules are in use; a project turns one off with connections_off.
+connections:
+  alerts:
+    to: fleetreeve.prometheus
+    description: Prometheus sends its alerts to this Alertmanager
+  datasource:
+    to: fleetreeve.grafana
+    description: Grafana shows the alerts of this Alertmanager
+
 # Defaults; a project's data overrides them. See README.md.
-# Needs fleetreeve 0.1.6 or newer: it finds Prometheus by an exported resource.
+# Needs fleetreeve 0.9.0 or newer: Prometheus and Grafana find it through connections.
 vars:
   alertmanager_version: "0.35.1"
   alertmanager_checksums:            # SHA-256 of that version's archives, as its release publishes them
@@ -11,8 +21,6 @@ vars:
     arm64: 780c75de6941bcb31f2663679d190c9b62a714f5de5fb1e449213b4240e1279c
   alertmanager_listen: "127.0.0.1:9093"   # address and port of its interface. It has no login: see README.md before opening it up
   alertmanager_external_url: ""      # the address people reach it by: what the links in notifications point to
-  alertmanager_prometheus: ""        # a tag: offer this Alertmanager to the Prometheus that collects it ("prometheus")
-  alertmanager_grafana: ""           # a tag: offer it as a data source to the Grafana that collects it ("grafana")
 
   # --- Alerts by mail ------------------------------------------------------
   # Addresses here are all it takes to have alerts mailed. The server is

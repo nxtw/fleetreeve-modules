@@ -2,6 +2,29 @@
 
 What changed in each tagged version of this repository, per module.
 
+## v0.20.0
+
+Needs fleetreeve 0.9.0 or later, which brings connections between
+modules.
+
+- **The monitoring modules find each other by themselves.** Give a host
+  `fleetreeve.node_exporter` and the hosts with `fleetreeve.prometheus`
+  read it; Prometheus, Loki and Alertmanager are Grafana's data sources;
+  Prometheus knows its Alertmanager. Nothing to set on either side, and
+  it shows in the console under *Connections*, where it can be turned
+  off for all hosts or for one (`connections_off` in the inventory).
+- **Gone, because nothing is left to set:** `node_exporter_export`,
+  `prometheus_grafana`, `alertmanager_prometheus`,
+  `alertmanager_grafana` and `loki_grafana`. A project that still sets
+  them loses nothing: they are ignored, and the connection is there
+  anyway. **What changes:** a project that left one of them empty to
+  *not* have the connection now has it; turn it off as above.
+- `prometheus_tag` and `grafana_tag` stay, for what your own manifests
+  export for a Prometheus server or a Grafana.
+- `fleetreeve.node_exporter` 0.3.0, `fleetreeve.prometheus` 0.4.0,
+  `fleetreeve.alertmanager` 0.3.0, `fleetreeve.loki` 0.2.0,
+  `fleetreeve.grafana` 0.2.0.
+
 ## v0.19.0
 
 Needs fleetreeve 0.5.0 or later, which refuses a module that does not say

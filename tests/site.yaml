@@ -81,14 +81,9 @@ vars:
   mail_root_to: ops@example.com
   mail_aliases: {backup: ops@example.com}
   node_exporter_listen: ":9100"
-  node_exporter_export: prometheus
   prometheus_retention: 30d
-  prometheus_grafana: grafana
-  loki_grafana: grafana
   loki_listen: ":3100"
   loki_retention: 168h
-  alertmanager_prometheus: prometheus
-  alertmanager_grafana: grafana
   alertmanager_external_url: https://alerts.example.com
   alertmanager_email_to: [ops@example.com]
   alertmanager_smtp_user: alerts@example.com

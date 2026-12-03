@@ -103,5 +103,4 @@ resources:
           url: "http://{{ if or (hasPrefix "127." .loki_listen) (hasPrefix "localhost" .loki_listen) }}127.0.0.1{{ else }}{{ .host.address | default .host.name }}{{ end }}:{{ index (split ":" .loki_listen) (sub (len (split ":" .loki_listen)) 1) }}"
           editable: false
     mode: 0644
-    export: "{{ .loki_grafana }}"
-    when: loki_grafana
+    connect: datasource

@@ -152,6 +152,15 @@ resources:
       - file[/var/lib/grafana/dashboards]
     notify: service[grafana-server]
 
+  # What other modules connect to this one: Prometheus, Loki and
+  # Alertmanager as data sources. Nothing to set on either side.
+  - collect: file
+    connected: true
+    require:
+      - package[grafana]
+      - file[/var/lib/grafana/dashboards]
+    notify: service[grafana-server]
+
   # --- The service ---------------------------------------------------------
   - service: grafana-server
     ensure: running

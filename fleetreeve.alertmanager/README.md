@@ -13,10 +13,7 @@ include:
     when: host.groups has "monitoring"
 ```
 
-```yaml
-# data/common.yaml
-alertmanager_prometheus: prometheus     # Prometheus finds it, by export
-```
+Prometheus and Grafana find it by themselves: nothing to set.
 
 Prometheus ([`fleetreeve.prometheus`](../fleetreeve.prometheus)) brings
 the rules that decide what an alert is - a host that does not answer, a
@@ -115,8 +112,6 @@ It is mailed within a minute, and once more when it ends five minutes later.
 | --- | --- | --- |
 | `alertmanager_listen` | `127.0.0.1:9093` | address and port of its interface |
 | `alertmanager_external_url` | | the address people reach it by: where the links in notifications point |
-| `alertmanager_prometheus` | | a tag (`prometheus`): offer it to the Prometheus that collects it |
-| `alertmanager_grafana` | | a tag (`grafana`): offer it to Grafana as a data source |
 | `alertmanager_email_to`, `alertmanager_smtp_*` | | mail, see above |
 | `alertmanager_receivers` | one, empty | where else alerts go |
 | `alertmanager_route` | everything to `default`, grouped by alert and host, repeated every 4 hours | which alerts go where, how often |

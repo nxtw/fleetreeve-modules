@@ -1,9 +1,16 @@
 name: fleetreeve.prometheus
-version: 0.3.2
+version: 0.4.0
 description: Prometheus - the server, from the project's own release, with its targets collected from what hosts export.
 
+# What it offers other modules. A connection is there as soon as both
+# modules are in use; a project turns one off with connections_off.
+connections:
+  datasource:
+    to: fleetreeve.grafana
+    description: Grafana reads the metrics in this Prometheus
+
 # Defaults; a project's data overrides them. See README.md.
-# Needs fleetreeve 0.1.6 or newer: its targets are exported resources.
+# Needs fleetreeve 0.9.0 or newer: its targets reach it through connections.
 vars:
   prometheus_version: "3.16.0"
   prometheus_checksums:              # SHA-256 of that version's archives, as its release publishes them
@@ -12,11 +19,10 @@ vars:
   prometheus_listen: "127.0.0.1:9090"   # address and port of its interface. It has no login: see README.md before opening it up (":9090")
   prometheus_retention: 15d          # how long measurements are kept
   prometheus_scrape_interval: 30s    # how often targets are asked
-  prometheus_tag: prometheus         # the tag of the exported targets this server takes in
+  prometheus_tag: prometheus         # the tag of what your own manifests export for this server
   prometheus_targets_dir: /etc/prometheus/targets.d   # where they land; exporters must use the same
   prometheus_host_rules: true        # alert rules for the basics of hosts: down, disk, memory, load, clock (see README.md)
   prometheus_evaluation_interval: 30s   # how often alert rules are worked out
-  prometheus_grafana: ""             # a tag: offer this server as a data source to the Grafana that collects it ("grafana")
   prometheus_scrape_configs: []      # further scrape configurations, as Prometheus writes them
   prometheus_flags: []               # further flags for the server
   prometheus_url: https://github.com/prometheus/prometheus/releases/download   # or a mirror of it

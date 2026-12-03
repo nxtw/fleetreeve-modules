@@ -11,10 +11,8 @@ include:
     when: host.groups has "monitoring"
 ```
 
-```yaml
-# data/common.yaml
-loki_grafana: grafana          # Grafana finds it, by export
-```
+Grafana ([`fleetreeve.grafana`](../fleetreeve.grafana)) finds it by
+itself: nothing to set.
 
 | | |
 | --- | --- |
@@ -41,11 +39,7 @@ For agents on other hosts, Loki has to listen on the network; see below.
 
 ## In Grafana
 
-```yaml
-loki_grafana: grafana
-```
-
-With this, Loki offers itself as a data source named *Loki* to the
+Loki offers itself as a data source named *Loki* to the
 Grafana set up with [`fleetreeve.grafana`](../fleetreeve.grafana), which
 collects that tag. A Loki that listens on its own host only is offered
 as `127.0.0.1`, for a Grafana on the same host; one on the network, by
@@ -58,7 +52,6 @@ its host's `address` in the inventory or its name.
 | `loki_listen` | `127.0.0.1:3100` | address and port. `:3100` for every address of the host |
 | `loki_retention` | `744h` (31 days) | how long logs are kept. `"0"` keeps them for ever |
 | `loki_data_dir` | `/var/lib/loki` | where the logs are kept |
-| `loki_grafana` | not offered | a tag, usually `grafana`: see above |
 | `loki_ingestion_rate_mb`, `loki_ingestion_burst_mb` | `8`, `16` | how much may come in per second and at once, in megabytes. Raise them when an agent reports that logs are refused (`429`) |
 | `loki_log_level` | `warn` | what Loki says about itself |
 | `loki_schema_from` | `2024-01-01` | the day from which logs are stored in this module's layout. **Never change it once Loki holds logs** |

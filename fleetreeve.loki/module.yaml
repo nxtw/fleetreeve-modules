@@ -1,9 +1,16 @@
 name: fleetreeve.loki
-version: 0.1.2
+version: 0.2.0
 description: Loki - the logs of your hosts in one place, from the project's own release; Grafana finds it by itself.
 
+# What it offers other modules. A connection is there as soon as both
+# modules are in use; a project turns one off with connections_off.
+connections:
+  datasource:
+    to: fleetreeve.grafana
+    description: Grafana reads the logs in this Loki
+
 # Defaults; a project's data overrides them. See README.md.
-# Needs fleetreeve 0.1.6 or newer: it offers itself to Grafana by an exported resource.
+# Needs fleetreeve 0.9.0 or newer: Grafana finds it through a connection.
 vars:
   loki_version: "3.7.11"
   loki_checksums:                    # SHA-256 of that version's archives, as its release publishes them (SHA256SUMS)
@@ -13,7 +20,6 @@ vars:
   loki_retention: 744h               # how long logs are kept (31 days); "0" keeps them for ever
   loki_data_dir: /var/lib/loki       # where the logs are kept
   loki_log_level: warn               # what Loki says about itself: debug, info, warn or error
-  loki_grafana: ""                   # a tag: offer it as a data source to the Grafana that collects it ("grafana")
 
   # Limits on what is taken in, per second and at once. Loki's own
   # defaults suit a few hosts; raise them when logs are refused.

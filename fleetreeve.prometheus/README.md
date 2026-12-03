@@ -19,12 +19,8 @@ include:
     when: host.groups has "monitoring"
 ```
 
-```yaml
-# data/common.yaml
-node_exporter_export: prometheus               # every host offers itself as a target
-```
-
-That is all. After the hosts have run once and the Prometheus server
+That is all: a host with node_exporter is a target of the Prometheus
+server, with nothing to set. After the hosts have run once and the Prometheus server
 after them, `http://127.0.0.1:9090/targets` on the server lists every
 host. The interface listens on the server itself only, until you decide
 otherwise; see [Reaching its interface](#reaching-its-interface).
@@ -43,11 +39,10 @@ otherwise; see [Reaching its interface](#reaching-its-interface).
 | `prometheus_listen` | `127.0.0.1:9090` | address and port of its interface: by default the server itself only |
 | `prometheus_retention` | `15d` | how long measurements are kept |
 | `prometheus_scrape_interval` | `30s` | how often targets are asked |
-| `prometheus_tag` | `prometheus` | the tag of the exported targets this server takes in |
+| `prometheus_tag` | `prometheus` | the tag of what your own manifests export for this server, see below |
 | `prometheus_targets_dir` | `/etc/prometheus/targets.d` | where they land. Exporting hosts must name the same directory |
 | `prometheus_host_rules` | `true` | the alert rules below |
 | `prometheus_evaluation_interval` | `30s` | how often alert rules are worked out |
-| `prometheus_grafana` | | a tag (`grafana`): offer this server as a data source to the Grafana that collects it, see [`fleetreeve.grafana`](../fleetreeve.grafana) |
 | `prometheus_scrape_configs` | `[]` | further scrape configurations, written as Prometheus documents them |
 | `prometheus_flags` | `[]` | further flags for the server |
 | `prometheus_url` | the project's releases on GitHub | a mirror of them |
@@ -57,13 +52,13 @@ otherwise; see [Reaching its interface](#reaching-its-interface).
 Prometheus is configured to read every file in its targets directory, and
 fleetreeve puts the files there:
 
-1. A host with something to measure **exports** a target. With
-   [`fleetreeve.node_exporter`](../fleetreeve.node_exporter) that is one
-   setting, `node_exporter_export: prometheus`. Nothing is written on
-   that host.
-2. The Prometheus server **collects** everything exported with its tag
-   (`prometheus_tag`), and each target becomes a file in
-   `/etc/prometheus/targets.d`.
+1. A host with something to measure **offers** a target. With
+   [`fleetreeve.node_exporter`](../fleetreeve.node_exporter) that
+   happens by itself: the two modules are connected. Nothing is written
+   on that host.
+2. The Prometheus server **takes in** what is connected to it, and what
+   your own manifests export with its tag (`prometheus_tag`). Each
+   target becomes a file in `/etc/prometheus/targets.d`.
 3. Prometheus notices the directory changed and starts scraping. No
    restart, no reload.
 
@@ -100,15 +95,18 @@ cannot both be collected. And build targets from the inventory, not from
 facts; an exported resource does not see facts unless told to, for the
 reason the page linked above gives.
 
-Several Prometheus servers can each take their own share: give them
-different `prometheus_tag`s and export with the one you mean.
+Every Prometheus server takes in what the modules connect to it. For
+targets of your own, several servers can each take their own share: give
+them different `prometheus_tag`s and export with the one you mean. A host
+that a server should not read: leave it out of the connection, on the
+page *Connections* in the console or with `connections_off` in the
+inventory.
 
 ## Alerts
 
 Prometheus decides what an alert is; telling people is
 [`fleetreeve.alertmanager`](../fleetreeve.alertmanager)'s work, which
-this server finds by export (`alertmanager_prometheus: prometheus`
-there). Without one, alerts are only to be seen in Prometheus.
+this server finds by itself. Without one, alerts are only to be seen in Prometheus.
 
 The rules that come with the module (`prometheus_host_rules`), for what
 node_exporter measures:

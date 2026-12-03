@@ -12,16 +12,11 @@ include:
 ```
 
 With [`fleetreeve.prometheus`](../fleetreeve.prometheus) on the same
-host, one more line makes Prometheus offer itself as Grafana's data
-source, and the dashboard "Hosts" that comes with this module has
-something to show:
+host, or on another, Prometheus offers itself as Grafana's data source
+by itself, and the dashboard "Hosts" that comes with this module has
+something to show.
 
-```yaml
-# data/common.yaml
-prometheus_grafana: grafana
-```
-
-Needs fleetreeve 0.1.6 or newer, on a host of the Red Hat or Debian family.
+Needs fleetreeve 0.9.0 or newer, on a host of the Red Hat or Debian family.
 
 ## Signing in
 
@@ -69,7 +64,7 @@ firewall.
 | `grafana_anonymous` | `false` | let people look without signing in |
 | `grafana_settings` | `{}` | anything else, see below |
 | `grafana_datasources` | `[]` | data sources of your own |
-| `grafana_tag` | `grafana` | the tag of exported files this Grafana takes in |
+| `grafana_tag` | `grafana` | the tag of data sources and dashboards your own manifests export for this Grafana |
 | `grafana_hosts_dashboard` | `true` | the dashboard "Hosts" |
 | `grafana_repo` | `true` | `false`: you provide the package `grafana` |
 
@@ -92,8 +87,8 @@ installation is reported to Grafana Labs.
 
 Three ways, which can be mixed:
 
-- **Prometheus by export.** `prometheus_grafana: grafana` on the
-  Prometheus host: it exports a data source, this module collects it. On
+- **Prometheus by itself.** A host with `fleetreeve.prometheus` offers
+  a data source and this module takes it in: the two are connected. On
   the same host Grafana is pointed at `127.0.0.1`; from another host at
   the Prometheus host's address - which then has to listen there
   (`prometheus_listen`) and let Grafana's host through its firewall.

@@ -1,6 +1,13 @@
 name: fleetreeve.node_exporter
-version: 0.2.2
+version: 0.3.0
 description: Prometheus node_exporter - a host's metrics, from the project's own release, verified.
+
+# What it offers other modules. A connection is there as soon as both
+# modules are in use; a project turns one off with connections_off.
+connections:
+  metrics:
+    to: fleetreeve.prometheus
+    description: Prometheus reads this host's metrics
 
 # Defaults; a project's data overrides them. See README.md.
 vars:
@@ -11,6 +18,5 @@ vars:
   node_exporter_listen: ":9100"      # address and port; "127.0.0.1:9100" for this host only
   node_exporter_flags: []            # further flags, e.g. ["--collector.systemd"]
   node_exporter_textfile_dir: /var/lib/node_exporter/textfile   # metrics your own jobs write, as *.prom files
-  node_exporter_export: ""           # a tag: export this host as a target for the Prometheus server that collects it ("prometheus")
   node_exporter_targets_dir: /etc/prometheus/targets.d   # that server's targets directory
   node_exporter_url: https://github.com/prometheus/node_exporter/releases/download   # or a mirror of it
