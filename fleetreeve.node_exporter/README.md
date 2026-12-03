@@ -27,17 +27,12 @@ Metrics are then at `http://<host>:9100/metrics`.
 | `node_exporter_listen` | `:9100` | address and port. `127.0.0.1:9100` to serve this host only |
 | `node_exporter_flags` | `[]` | further flags: `["--collector.systemd"]` |
 | `node_exporter_textfile_dir` | `/var/lib/node_exporter/textfile` | metrics of your own: files named `*.prom` that your jobs write here are served along |
-| `node_exporter_export` | not exported | a tag, usually `prometheus`: offer this host as a target to the Prometheus server that collects that tag. See below |
 | `node_exporter_targets_dir` | `/etc/prometheus/targets.d` | that server's targets directory |
 | `node_exporter_url` | the project's releases on GitHub | a mirror of them, if hosts cannot reach GitHub |
 
 ## Being found by Prometheus
 
-```yaml
-node_exporter_export: prometheus
-```
-
-With this, every host offers itself as a target, and a Prometheus server
+Nothing to set: every host with this module offers itself as a target, and a Prometheus server
 set up with [`fleetreeve.prometheus`](../fleetreeve.prometheus) takes
 them all in: no list of hosts to keep anywhere. It uses fleetreeve's
 exported resources and so needs fleetreeve 0.1.6 or newer.

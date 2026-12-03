@@ -125,7 +125,8 @@ resources:
     require: service[alertmanager]
 
   # --- For Prometheus and Grafana to find it -------------------------------
-  # Not applied here: offered to the hosts that collect these tags. An
+  # Not applied here: offered to the hosts with Prometheus and with
+  # Grafana (the connections in module.yaml). An
   # Alertmanager that only listens on its own host is offered at that
   # address, for a Prometheus on the same host; one that listens on the
   # network, by the host's address or name.
@@ -134,8 +135,7 @@ resources:
       # Managed by fleetreeve (exported by {{ .host.name }}, module fleetreeve.alertmanager).
       - targets: ["{{ if or (hasPrefix "127." .alertmanager_listen) (hasPrefix "localhost" .alertmanager_listen) }}127.0.0.1{{ else }}{{ .host.address | default .host.name }}{{ end }}:{{ index (split ":" .alertmanager_listen) (sub (len (split ":" .alertmanager_listen)) 1) }}"]
     mode: 0644
-    export: "{{ .alertmanager_prometheus }}"
-    when: alertmanager_prometheus
+    connect: alerts
 
   - file: "/etc/grafana/provisioning/datasources/alertmanager-{{ .host.name }}.yaml"
     content: |
@@ -152,5 +152,4 @@ resources:
             implementation: prometheus
             handleGrafanaManagedAlerts: false
     mode: 0644
-    export: "{{ .alertmanager_grafana }}"
-    when: alertmanager_grafana
+    connect: datasource

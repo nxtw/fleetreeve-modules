@@ -34,8 +34,9 @@ itself.
 | [`fleetreeve.homeassistant`](fleetreeve.homeassistant) | Home Assistant as a container, with its version, devices, `configuration.yaml` and secrets from data (needs `fleetreeve.docker`) | `main` | |
 | [`fleetreeve.gitlab_runner`](fleetreeve.gitlab_runner) | GitLab Runner from GitLab's own repository, with its runners configured from data (Red Hat family) | `main` | `fleetreeve.gitlab_runner.runner` |
 
-The modules need fleetreeve 0.1.6 or newer. With 0.1.4 or 0.1.5 use
-`v0.11.1` of this repository, and with anything older `v0.6.0`.
+The modules need fleetreeve 0.9.0 or newer. With 0.5.0 to 0.8.0 use
+`v0.19.0` of this repository, with 0.1.4 or 0.1.5 `v0.11.1`, and with
+anything older `v0.6.0`.
 
 Each module's own README says what its roles do, which variables they
 read and which parameters its types take.

@@ -93,6 +93,15 @@ resources:
       - file[/etc/prometheus/alertmanagers.d]
       - file[/etc/prometheus/rules.d]
 
+  # What other modules connect to this one: hosts with node_exporter as
+  # targets, an Alertmanager. Nothing to set on either side.
+  - collect: [file, fleetreeve.prometheus.target]
+    connected: true
+    require:
+      - "file[{{ .prometheus_targets_dir }}]"
+      - file[/etc/prometheus/alertmanagers.d]
+      - file[/etc/prometheus/rules.d]
+
   # --- Configuration -------------------------------------------------------
   # promtool reads the new file before it replaces the old one.
   - file: /etc/prometheus/prometheus.yml
@@ -156,5 +165,4 @@ resources:
           isDefault: true
           editable: false
     mode: 0644
-    export: "{{ .prometheus_grafana }}"
-    when: prometheus_grafana
+    connect: datasource

@@ -69,8 +69,8 @@ resources:
       - exec[fleetreeve.node_exporter installs the binary]
 
   # --- For a Prometheus server to find this host ---------------------------
-  # Not applied here: offered to the hosts that collect this tag, which
-  # is the Prometheus server (fleetreeve.prometheus). Built from what the
+  # Not applied here: offered to the hosts with fleetreeve.prometheus
+  # (the connection "metrics" in module.yaml). Built from what the
   # inventory says about the host, never from its facts.
   - file: "{{ .node_exporter_targets_dir }}/node-{{ .host.name }}.yaml"
     content: |
@@ -80,5 +80,4 @@ resources:
           job: node
           instance: {{ toJson .host.name }}
     mode: 0644
-    export: "{{ .node_exporter_export }}"
-    when: node_exporter_export
+    connect: metrics
